@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Yair Sitbon — Film Composer & Sound Designer</title>
+
+  <!-- Google Fonts: Cormorant Garamond, Jost, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F6F2',
+            surface: '#EFECE4',
+            ink: '#161616',
+            muted: '#5E5B55',
+            accent: '#9A4E34',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Jost"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-paper: #F7F6F2;
+      --bg-surface: #EFECE4;
+      --ink-primary: #161616;
+      --ink-muted: #5E5B55;
+      --accent-rust: #9A4E34;
+      --hairline: rgba(22, 22, 22, 0.12);
+    }
+
+    html, body {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: 'Jost', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Touch ergonomics for iOS Safari: no 300ms delay, comfortable hit areas */
+    button, a, input, textarea, [role="button"] {
+      touch-action: manipulation;
+    }
+
+    .tap-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    .border-hairline {
+      border-color: var(--hairline);
+    }
+
+    .quiet-transition {
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Threshold overlay uses 100dvh with 100vh fallback for iOS Safari bottom bar */
+    #threshold-screen {
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom, 24px);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Animated sine-bars in header */
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar {
+      transform-origin: bottom;
+      transition: transform 0.35s ease;
+    }
+    .sound-active .wave-bar-1 { animation: wavePulse 1.6s ease-in-out infinite; }
+    .sound-active .wave-bar-2 { animation: wavePulse 1.2s ease-in-out 0.2s infinite; }
+    .sound-active .wave-bar-3 { animation: wavePulse 1.8s ease-in-out 0.4s infinite; }
+    .sound-active .wave-bar-4 { animation: wavePulse 1.35s ease-in-out 0.1s infinite; }
+
+    /* Threshold score line */
+    @keyframes drawScoreLine {
+      0% { stroke-dashoffset: 420; opacity: 0.2; }
+      50% { opacity: 0.75; }
+      100% { stroke-dashoffset: 0; opacity: 0.55; }
+    }
+    .score-line-anim {
+      stroke-dasharray: 420;
+      animation: drawScoreLine 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Touch-friendly minimalist range scrubber (works smoothly with finger on iOS) */
+    input[type="range"].museum-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 36px;
+      touch-action: pan-y;
+    }
+    input[type="range"].museum-scrubber::-webkit-slider-runnable-track {
+      height: 2px;
+      background: rgba(22, 22, 22, 0.2);
+      border-radius: 999px;
+    }
+    input[type="range"].museum-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #9A4E34;
+      margin-top: -6px;
+      box-shadow: 0 1px 4px rgba(22, 22, 22, 0.2);
+      transition: transform 0.2s ease;
+    }
+    input[type="range"].museum-scrubber::-moz-range-track {
+      height: 2px;
+      background: rgba(22, 22, 22, 0.2);
+      border-radius: 999px;
+    }
+    input[type="range"].museum-scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #9A4E34;
+    }
+
+    /* Hover-only floating plate strictly gated for fine pointers (never triggers double-tap on iPhone) */
+    #hover-plate {
+      display: none;
+      pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      #hover-plate {
+        display: block;
+      }
+      .work-row:hover {
+        background-color: rgba(239, 236, 228, 0.7);
+      }
+    }
+
+    /* Smooth iOS modal scrolling */
+    .modal-backdrop {
+      background-color: rgba(247, 246, 242, 0.93);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    #project-modal-card {
+      max-height: 90vh;
+      max-height: 90dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    /* Animated dialogue waveform bars */
+    @keyframes dialogueWave {
+      0%, 100% { transform: scaleY(0.22); }
+      50% { transform: scaleY(1); }
+    }
+    .dialogue-playing .d-bar {
+      animation: dialogueWave 1.25s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="selection:bg-accent/15 selection:text-ink">
+
+  <!-- =====================================================================
+       FIXED LIVING GRAPHIC SCORE BACKGROUND CANVAS
+       Strictly pointer-events: none so touches on iPhone are never intercepted
+  ====================================================================== -->
+  <canvas id="living-score-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+  <!-- =====================================================================
+       THRESHOLD ENTRY OVERLAY (100dvh for iPhone Safari)
+  ====================================================================== -->
+  <div id="threshold-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-paper px-6 py-10 quiet-transition">
+    <div class="w-full max-w-xl text-center">
+      <!-- Minimalist Graphic Notation Emblem -->
+      <svg class="mx-auto mb-8 sm:mb-10 w-56 sm:w-64 h-12 text-ink pointer-events-none" viewBox="0 0 320 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <line x1="0" y1="24" x2="320" y2="24" stroke="currentColor" stroke-opacity="0.16" stroke-width="0.75" />
+        <line x1="0" y1="32" x2="320" y2="32" stroke="currentColor" stroke-opacity="0.08" stroke-width="0.75" />
+        <path class="score-line-anim" d="M12 24 C 55 24, 72 8, 118 24 C 158 38, 195 14, 244 24 C 272 30, 292 20, 308 24" stroke="#9A4E34" stroke-width="1" fill="none" />
+        <circle cx="118" cy="24" r="2.2" fill="#161616" fill-opacity="0.6" />
+        <circle cx="244" cy="24" r="1.8" fill="#9A4E34" />
+        <line x1="176" y1="10" x2="176" y2="38" stroke="#161616" stroke-opacity="0.2" stroke-width="0.75" />
+      </svg>
+
+      <p class="font-mono text-[10px] uppercase tracking-[0.26em] text-muted mb-3">Acoustic Portfolio · D Lydian</p>
+      <h1 class="font-serif text-5xl sm:text-6xl font-light tracking-tight text-ink mb-2">
+        Yair Sitbon
+      </h1>
+      <p class="font-serif italic text-xl sm:text-2xl text-muted mb-3">
+        Film Composer &amp; Sound Designer
+      </p>
+      <p class="text-xs sm:text-sm text-muted/85 font-light tracking-wide mb-10 sm:mb-12">
+        Acoustic cinema, original score &amp; spatial sound.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4">
+        <button id="enter-with-sound" type="button" class="tap-target w-full sm:w-auto px-8 py-3.5 rounded-full bg-ink text-paper text-xs uppercase tracking-[0.18em] hover:bg-accent active:scale-[0.99] quiet-transition focus:outline-none">
+          Enter with Sound
+        </button>
+        <button id="enter-silently" type="button" class="tap-target w-full sm:w-auto px-8 py-3.5 rounded-full border border-hairline text-muted hover:text-ink hover:border-ink/40 active:scale-[0.99] text-xs uppercase tracking-[0.18em] quiet-transition focus:outline-none">
+          Enter Silently
+        </button>
+      </div>
+
+      <p class="mt-8 text-[11px] text-muted/75 font-light tracking-wide max-w-sm mx-auto">
+        Quiet ambient presence inspired by Brian Eno — as ignorable as it is interesting. Mute or adjust anytime.
+      </p>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       STICKY MINIMAL HEADER
+  ====================================================================== -->
+  <header class="fixed top-0 left-0 right-0 z-40 bg-paper/90 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-6xl mx-auto px-4 sm:px-10 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand -->
+      <a href="#top" id="header-logo" class="tap-target flex items-center gap-2.5 group">
+        <span class="font-serif text-2xl sm:text-[26px] font-normal tracking-tight text-ink group-hover:text-accent quiet-transition">Yair Sitbon</span>
+        <span class="hidden lg:inline text-[11px] tracking-[0.12em] uppercase text-muted/80 font-light">Composer &amp; Sound Designer</span>
+      </a>
+
+      <!-- Right Controls: Nav + Ducking Badge + Sound Toggle + Volume Popover + Mobile Menu -->
+      <div class="flex items-center gap-2 sm:gap-5">
+        <nav class="hidden md:flex items-center gap-6 text-[11px] tracking-[0.14em] uppercase text-muted">
+          <a href="#showreels" data-nav-index="0" class="header-nav-link py-2 hover:text-ink quiet-transition">Showreels</a>
+          <a href="#works" data-nav-index="1" class="header-nav-link py-2 hover:text-ink quiet-transition">Selected Works</a>
+          <a href="#dialogues" data-nav-index="2" class="header-nav-link py-2 hover:text-ink quiet-transition">Dialogues</a>
+          <a href="#about" data-nav-index="3" class="header-nav-link py-2 hover:text-ink quiet-transition">About</a>
+          <a href="#contact" data-nav-index="4" class="header-nav-link py-2 hover:text-ink quiet-transition">Contact</a>
+        </nav>
+
+        <!-- Dynamic Ambient Ducked Indicator -->
+        <div id="ducking-indicator" class="hidden sm:flex opacity-0 pointer-events-none items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/10 text-[10px] font-mono uppercase tracking-[0.12em] text-accent quiet-transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+          <span>Ambient ducked</span>
+        </div>
+
+        <!-- Sound Toggle + Subtle Volume Control -->
+        <div class="relative flex items-center gap-1">
+          <button id="sound-toggle" type="button" aria-label="Toggle Sound" class="tap-target flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border border-hairline hover:border-ink/35 bg-paper/80 text-[11px] uppercase tracking-[0.12em] text-ink quiet-transition">
+            <span id="sound-wave-icon" class="flex items-end gap-[2px] h-3 w-3.5">
+              <span class="wave-bar wave-bar-1 w-[1.5px] h-full bg-accent rounded-full"></span>
+              <span class="wave-bar wave-bar-2 w-[1.5px] h-full bg-ink/70 rounded-full"></span>
+              <span class="wave-bar wave-bar-3 w-[1.5px] h-full bg-ink/70 rounded-full"></span>
+              <span class="wave-bar wave-bar-4 w-[1.5px] h-full bg-accent rounded-full"></span>
+            </span>
+            <span id="sound-status-label" class="whitespace-nowrap">Sound: Off</span>
+          </button>
+
+          <!-- Delicate Volume Popover Trigger -->
+          <button id="vol-popover-btn" type="button" aria-label="Adjust ambient volume" title="Ambient level" class="tap-target flex items-center justify-center w-9 h-9 rounded-full border border-hairline hover:border-ink/35 text-muted hover:text-ink quiet-transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-6-6h12" />
+            </svg>
+          </button>
+
+          <!-- Subtle Ambient Volume Popover -->
+          <div id="vol-popover" class="hidden absolute right-0 top-14 w-56 p-4 rounded-xl bg-paper border border-hairline shadow-[0_14px_40px_rgba(22,22,22,0.09)] z-50">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Ambient Level</span>
+              <span id="vol-percent-label" class="font-mono text-[10px] text-accent">25% · Eno</span>
+            </div>
+            <input id="ambient-vol-slider" type="range" min="5" max="100" value="25" class="museum-scrubber w-full" aria-label="Ambient Volume" />
+            <p class="text-[10px] text-muted/80 font-light leading-snug mt-1">
+              Defaulted to velvet room presence. Auto-ducks when media plays.
+            </p>
+          </div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" class="tap-target md:hidden flex items-center justify-center p-2 text-ink">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M4 8h16M4 16h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Nav -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-hairline bg-paper px-6 py-4 space-y-1 text-xs uppercase tracking-[0.16em] text-muted">
+      <a href="#showreels" data-nav-index="0" class="mobile-nav-link tap-target flex items-center hover:text-ink">Showreels</a>
+      <a href="#works" data-nav-index="1" class="mobile-nav-link tap-target flex items-center hover:text-ink">Selected Works</a>
+      <a href="#dialogues" data-nav-index="2" class="mobile-nav-link tap-target flex items-center hover:text-ink">Dialogues</a>
+      <a href="#about" data-nav-index="3" class="mobile-nav-link tap-target flex items-center hover:text-ink">About</a>
+      <a href="#contact" data-nav-index="4" class="mobile-nav-link tap-target flex items-center hover:text-ink">Contact</a>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT (Layered above Living Score Canvas)
+  ====================================================================== -->
+  <main id="top" class="relative z-10 pt-16">
+
+    <!-- 1. HERO SHOWREEL STAGE -->
+    <section id="showreels" class="relative border-b border-hairline">
+      <div class="max-w-5xl mx-auto px-5 sm:px-10 pt-14 pb-20 sm:pt-24 sm:pb-28">
+        <!-- Editorial Intro -->
+        <div class="max-w-2xl mb-10 sm:mb-14">
+          <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-3.5">Film Composer &amp; Sound Designer</p>
+          <h1 class="font-serif text-4xl sm:text-6xl font-light leading-[1.08] tracking-tight text-ink mb-4">
+            Music &amp; sound shaped for the space between <span class="italic">image and silence.</span>
+          </h1>
+          <p class="text-sm sm:text-base text-muted font-light leading-relaxed max-w-xl">
+            Original scores, cinema sound design, and spatial audio crafted in close dialogue with directors and visual artists.
+          </p>
+        </div>
+
+        <!-- Showreel Tab Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="inline-flex items-center gap-5 sm:gap-7 border-b border-hairline pb-1">
+            <button id="tab-music-reel" type="button" class="tap-target reel-tab text-xs uppercase tracking-[0.15em] text-ink border-b border-accent pb-2 -mb-[5px] quiet-transition">
+              Music Showreel
+            </button>
+            <button id="tab-sound-reel" type="button" class="tap-target reel-tab flex items-center gap-2 text-xs uppercase tracking-[0.15em] text-muted hover:text-ink pb-2 -mb-[5px] border-b border-transparent quiet-transition">
+              <span>Sound Design Showreel</span>
+              <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-surface border border-hairline font-mono text-[9px] tracking-[0.1em] text-muted">In Production</span>
+            </button>
+          </div>
+          <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted hidden sm:inline">Auto-Ducking · 2.2s Smooth Fade</span>
+        </div>
+
+        <!-- Panel 1: Music Showreel Player -->
+        <div id="panel-music-reel" class="rounded-xl overflow-hidden border border-hairline bg-surface/80 shadow-[0_14px_45px_rgba(22,22,22,0.04)]">
+          <div class="relative aspect-video w-full bg-[#191816] overflow-hidden group cursor-pointer" id="showreel-stage" role="button" tabindex="0" aria-label="Play or pause Music Showreel">
+            <canvas id="showreel-visual-canvas" class="w-full h-full block pointer-events-none"></canvas>
+
+            <div class="absolute top-3 left-3 sm:top-4 sm:left-4 px-2.5 py-1 rounded-full bg-paper/10 backdrop-blur-sm border border-paper/15 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.12em] text-paper/80 pointer-events-none">
+              [Ready for YouTube / Vimeo Showreel Embed]
+            </div>
+
+            <!-- Center Play Overlay -->
+            <div class="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 quiet-transition pointer-events-none">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-paper/50 bg-paper/10 backdrop-blur-md flex items-center justify-center text-paper group-hover:scale-105 quiet-transition">
+                <svg id="showreel-play-icon" class="w-6 h-6 ml-1" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <svg id="showreel-pause-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="absolute bottom-3 left-4 right-4 sm:bottom-4 sm:left-5 sm:right-5 flex items-end justify-between pointer-events-none text-paper/85">
+              <div>
+                <p class="font-serif text-xl sm:text-3xl font-light tracking-wide">Original Score Showreel</p>
+                <p class="text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-paper/65">Interactive Acoustic Demo Cue</p>
+              </div>
+              <span id="showreel-time" class="text-[11px] sm:text-xs font-mono text-paper/80">00:00 / 00:45</span>
+            </div>
+          </div>
+
+          <!-- Touch-Friendly Minimalist Scrubber Bar -->
+          <div class="px-4 sm:px-5 py-2.5 bg-paper/95 flex items-center gap-3 sm:gap-4 border-t border-hairline">
+            <button id="showreel-bar-play" type="button" class="tap-target text-xs uppercase tracking-[0.14em] text-ink hover:text-accent quiet-transition w-14 text-left">
+              Play
+            </button>
+            <input id="showreel-scrubber" type="range" min="0" max="100" value="0" class="museum-scrubber flex-1" aria-label="Showreel Timeline" />
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted hidden sm:inline">48kHz · Stereo</span>
+          </div>
+        </div>
+
+        <!-- Panel 2: Sound Design Showreel (In Production) -->
+        <div id="panel-sound-reel" class="hidden rounded-xl border border-hairline bg-surface/75 p-8 sm:p-16 text-center">
+          <div class="max-w-lg mx-auto">
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-3">Coming Soon · In Production</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-light text-ink mb-4">
+              Sound Design Showreel
+            </h2>
+            <p class="text-sm text-muted font-light leading-relaxed mb-8">
+              Currently finalizing narrative cinema excerpts, architectural Foley sequences, and stereo / 5.1 surround soundscapes.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+              <a href="#works" id="sd-jump-works" class="tap-target w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full bg-ink text-paper hover:bg-accent text-xs uppercase tracking-[0.16em] quiet-transition">
+                Explore Selected Works
+              </a>
+              <button id="request-sd-preview" type="button" class="tap-target w-full sm:w-auto px-6 py-3 rounded-full border border-ink/25 hover:border-accent hover:text-accent text-xs uppercase tracking-[0.16em] text-ink quiet-transition">
+                Request Private Clips
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SELECTED WORKS (EXHIBITION CATALOG INDEX — 6 REAL PROJECTS) -->
+    <section id="works" class="relative py-20 sm:py-28 border-b border-hairline">
+      <div class="max-w-5xl mx-auto px-5 sm:px-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12 reveal">
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-2">Exhibition Catalog</p>
+            <h2 class="font-serif text-4xl sm:text-5xl font-light text-ink">Selected Works</h2>
+          </div>
+          <p class="text-xs text-muted max-w-xs leading-relaxed font-light">
+            Tap any work to open its video excerpt, acoustic audio study, or private screener dossier.
+          </p>
+        </div>
+
+        <!-- Index Table Header -->
+        <div class="hidden sm:grid grid-cols-12 gap-4 pb-3 border-b border-hairline font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+          <div class="col-span-1">No.</div>
+          <div class="col-span-4">Title</div>
+          <div class="col-span-3">Role</div>
+          <div class="col-span-3">Format</div>
+          <div class="col-span-1 text-right">Year</div>
+        </div>
+
+        <!-- Index Rows -->
+        <div id="works-index-list" class="divide-y divide-ink/10 border-b border-hairline reveal"></div>
+      </div>
+
+      <!-- Floating Tactile Art Plate Preview (Desktop fine-pointer only) -->
+      <div id="hover-plate" class="fixed z-30 w-56 h-72 rounded-xl overflow-hidden border border-hairline bg-surface shadow-[0_22px_55px_rgba(22,22,22,0.1)] opacity-0 scale-95">
+        <div id="hover-plate-art" class="w-full h-full"></div>
+      </div>
+    </section>
+
+    <!-- 3. DIALOGUES (INTERDISCIPLINARY ARCHIVE) -->
+    <section id="dialogues" class="py-20 sm:py-28 border-b border-hairline bg-surface/45">
+      <div class="max-w-5xl mx-auto px-5 sm:px-10">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-14 reveal">
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-2">Interdisciplinary Archive</p>
+            <h2 class="font-serif text-4xl sm:text-5xl font-light text-ink">Dialogues</h2>
+          </div>
+          <p class="text-xs text-muted max-w-sm leading-relaxed font-light">
+            Quiet intersections between sound, movement, and visual space.
+          </p>
+        </div>
+
+        <div id="dialogues-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 reveal"></div>
+      </div>
+    </section>
+
+    <!-- 4. ABOUT & RECOGNITION -->
+    <section id="about" class="py-20 sm:py-28 border-b border-hairline">
+      <div class="max-w-5xl mx-auto px-5 sm:px-10">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 reveal">
+          <!-- Left: Humble Editorial Bio -->
+          <div class="md:col-span-6">
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-3">Biography</p>
+            <h2 class="font-serif text-4xl sm:text-5xl font-light text-ink mb-6">About</h2>
+            <p class="font-serif text-2xl sm:text-[26px] font-light leading-snug text-ink/90 mb-6">
+              Yair Sitbon is a film composer and sound designer based in southern Israel. Working across fiction, documentary, animation, and interdisciplinary art, his practice lives at the threshold between musical composition and cinema's acoustic texture—treating room tone, silence, and harmonic color as a single narrative instrument.
+            </p>
+            <p class="text-sm text-muted font-light leading-relaxed mb-8">
+              A graduate of the Sound &amp; Screen Arts department at Sapir College (B.A.), he works across original scoring, sound design, dialogue editing, Foley, stereo and 5.1 surround mixing, and interactive audio. His work is driven by curiosity, close collaboration with directors, and deep respect for the craft.
+            </p>
+
+            <!-- Practice (Ultra-minimal capabilities strip) -->
+            <div class="pt-5 border-t border-hairline">
+              <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent mb-2">Practice</p>
+              <p class="font-mono text-[11px] leading-relaxed text-muted">
+                Original Score · Sound Design · 5.1 Surround &amp; Broadcast Mixing · Interactive Audio
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Selected Recognition -->
+          <div class="md:col-span-6 md:pl-8 md:border-l border-hairline flex flex-col justify-between">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-4">Selected Recognition</p>
+              <div id="awards-list" class="divide-y divide-ink/10 border-t border-b border-hairline"></div>
+            </div>
+
+            <div class="mt-10 pt-4 flex flex-wrap items-center gap-6 text-xs uppercase tracking-[0.16em]">
+              <a href="https://www.imdb.com/name/nm16363524/" target="_blank" rel="noopener noreferrer" id="about-imdb-link" class="about-link tap-target inline-flex items-center text-ink hover:text-accent quiet-transition">
+                IMDb Profile ↗
+              </a>
+              <a href="mailto:yair.sitbon@gmail.com" class="about-link tap-target inline-flex items-center text-muted hover:text-ink quiet-transition">
+                yair.sitbon@gmail.com
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CONTACT & INQUIRIES -->
+    <section id="contact" class="py-20 sm:py-28">
+      <div class="max-w-5xl mx-auto px-5 sm:px-10">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 reveal">
+          <!-- Left: Direct Email & IMDb -->
+          <div class="md:col-span-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-accent mb-3">Inquiries</p>
+            <h2 class="font-serif text-4xl sm:text-5xl font-light text-ink mb-5">Start a Dialogue</h2>
+            <p class="text-sm text-muted font-light leading-relaxed mb-8">
+              Available for feature films, short films, documentaries, 5.1 surround mixing, and interdisciplinary commissions worldwide.
+            </p>
+
+            <div class="p-4 rounded-xl border border-hairline flex items-center justify-between mb-3">
+              <div class="min-w-0 pr-2">
+                <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Direct Email</p>
+                <p id="studio-email-text" class="text-sm text-ink mt-0.5 truncate">yair.sitbon@gmail.com</p>
+              </div>
+              <button id="copy-email-btn" type="button" class="tap-target shrink-0 px-4 py-2 rounded-full border border-hairline text-[11px] uppercase tracking-[0.14em] text-muted hover:text-accent hover:border-accent quiet-transition">
+                Copy Email
+              </button>
+            </div>
+
+            <div class="p-4 rounded-xl border border-hairline flex items-center justify-between mb-3">
+              <div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Credits Database</p>
+                <p class="text-sm text-ink mt-0.5">IMDb Profile</p>
+              </div>
+              <a href="https://www.imdb.com/name/nm16363524/" target="_blank" rel="noopener noreferrer" id="contact-imdb-link" class="tap-target inline-flex items-center px-4 py-2 rounded-full border border-hairline text-[11px] uppercase tracking-[0.14em] text-muted hover:text-accent hover:border-accent quiet-transition">
+                Open ↗
+              </a>
+            </div>
+
+            <div class="p-4 rounded-xl border border-hairline flex items-center justify-between">
+              <div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Instagram</p>
+                <p class="text-sm text-ink mt-0.5">@sounds_like_yair</p>
+              </div>
+              <a href="https://www.instagram.com/sounds_like_yair/" target="_blank" rel="noopener noreferrer" id="contact-instagram-link" class="tap-target inline-flex items-center px-4 py-2 rounded-full border border-hairline text-[11px] uppercase tracking-[0.14em] text-muted hover:text-accent hover:border-accent quiet-transition">
+                Follow ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Right: Inquiry Form -->
+          <div class="md:col-span-7">
+            <form id="inquiry-form" class="space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <label for="inq-name" class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">Name</label>
+                  <input id="inq-name" type="text" required placeholder="Your name" class="w-full bg-transparent border-b border-hairline focus:border-accent py-3 text-base sm:text-sm text-ink placeholder:text-muted/50 focus:outline-none quiet-transition rounded-none" />
+                </div>
+                <div>
+                  <label for="inq-email" class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">Email</label>
+                  <input id="inq-email" type="email" required placeholder="name@studio.com" class="w-full bg-transparent border-b border-hairline focus:border-accent py-3 text-base sm:text-sm text-ink placeholder:text-muted/50 focus:outline-none quiet-transition rounded-none" />
+                </div>
+              </div>
+
+              <!-- Project Type Chips -->
+              <div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-3">Project Type</p>
+                <div id="project-type-chips" class="flex flex-wrap gap-2">
+                  <button type="button" data-type="Original Score" data-pitch="293.66" class="type-chip tap-target px-4 py-2 rounded-full border border-accent bg-accent/10 text-accent text-xs tracking-wide quiet-transition">Original Score</button>
+                  <button type="button" data-type="Sound Design" data-pitch="329.63" class="type-chip tap-target px-4 py-2 rounded-full border border-hairline text-muted hover:text-ink text-xs tracking-wide quiet-transition">Sound Design</button>
+                  <button type="button" data-type="5.1 Surround / Mix" data-pitch="369.99" class="type-chip tap-target px-4 py-2 rounded-full border border-hairline text-muted hover:text-ink text-xs tracking-wide quiet-transition">5.1 Surround / Mix</button>
+                  <button type="button" data-type="Full Audio Post" data-pitch="415.30" class="type-chip tap-target px-4 py-2 rounded-full border border-hairline text-muted hover:text-ink text-xs tracking-wide quiet-transition">Full Audio Post</button>
+                  <button type="button" data-type="Private Screener" data-pitch="440.00" class="type-chip tap-target px-4 py-2 rounded-full border border-hairline text-muted hover:text-ink text-xs tracking-wide quiet-transition">Private Screener</button>
+                </div>
+              </div>
+
+              <div>
+                <label for="inq-message" class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">Message / Project Timeline</label>
+                <textarea id="inq-message" rows="4" required placeholder="Tell me briefly about your film, exhibition, or timeline..." class="w-full bg-transparent border-b border-hairline focus:border-accent py-3 text-base sm:text-sm text-ink placeholder:text-muted/50 focus:outline-none quiet-transition resize-none rounded-none"></textarea>
+              </div>
+
+              <div class="pt-2 flex flex-wrap items-center justify-between gap-4">
+                <button type="submit" class="tap-target w-full sm:w-auto px-8 py-3.5 rounded-full bg-ink text-paper hover:bg-accent text-xs uppercase tracking-[0.18em] quiet-transition">
+                  Send Inquiry
+                </button>
+                <span class="font-mono text-[10px] text-muted">Ready for Make / Formspree webhook</span>
+              </div>
+            </form>
+
+            <!-- Inline Confirmation State -->
+            <div id="inquiry-confirmation" class="hidden p-8 rounded-xl bg-surface/80 border border-hairline">
+              <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-accent mb-2">Received</p>
+              <h3 class="font-serif text-3xl font-light text-ink mb-3">Thank you for reaching out.</h3>
+              <p class="text-sm text-muted font-light leading-relaxed mb-6">
+                Your inquiry has been logged. I will respond personally within 24–48 hours.
+              </p>
+              <button id="reset-inquiry-btn" type="button" class="tap-target text-xs uppercase tracking-[0.16em] text-ink underline underline-offset-4 hover:text-accent quiet-transition">
+                Send another message
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="relative z-10 border-t border-hairline py-10 px-5 sm:px-10 bg-paper/80">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+      <span>© 2026 Yair Sitbon</span>
+      <span>Gallery Paper · iOS-Ready Ambient Web Audio</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       QUIET PROJECT MODAL (iOS Smooth Scrolling + 90dvh)
+  ====================================================================== -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-8 modal-backdrop opacity-0 quiet-transition">
+    <div id="project-modal-card" class="relative w-full max-w-3xl rounded-2xl bg-paper border border-hairline shadow-[0_24px_80px_rgba(22,22,22,0.12)] p-6 sm:p-10 transform translate-y-4 quiet-transition">
+      <button id="close-modal-btn" type="button" aria-label="Close modal" class="tap-target absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full border border-hairline flex items-center justify-center text-muted hover:text-ink hover:border-ink/40 quiet-transition bg-paper/90">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION & iOS-SAFE BRIAN ENO WEB AUDIO ENGINE
+  ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         1. REAL CONTENT DATA FOR YAIR SITBON
+      =================================================================== */
+      const SELECTED_WORKS = [
+        {
+          id: '01',
+          title: 'Falling Up',
+          role: 'Original Score & Sound Design',
+          year: '2025',
+          format: 'Video Excerpt',
+          formatKey: 'video',
+          hoverFreq: 293.66, // D4
+          clickChord: [293.66, 440.00],
+          cueNotes: [146.83, 220.00, 293.66, 369.99, 329.63],
+          director: 'Amit Laloush',
+          recognition: 'Best Original Music Award, Cinema South International Film Festival 2025 · Broadcast on yes',
+          note: 'Intimate chamber textures and restrained harmonic color shaped to mirror emotional weightlessness and interior tension.',
+          artType: 'horizon'
+        },
+        {
+          id: '02',
+          title: 'Fun Day in the Otef',
+          role: 'Sound Design & Mix',
+          year: '2025',
+          format: 'Video Excerpt',
+          formatKey: 'video',
+          hoverFreq: 329.63, // E4
+          clickChord: [329.63, 493.88],
+          cueNotes: [164.81, 246.94, 369.99, 329.63, 293.66],
+          director: 'Savyon Sasson',
+          recognition: 'Best Sound Design Award, Cinema South International Film Festival 2025 · Broadcast on yes',
+          note: 'Layered acoustic realism and shifting spatial perspectives balancing everyday fragility with quiet suspense.',
+          artType: 'redCircle'
+        },
+        {
+          id: '03',
+          title: 'The Sycamore Tree',
+          role: 'Original Score & Sound Design',
+          year: '2026',
+          format: 'Private Screener',
+          formatKey: 'private',
+          hoverFreq: 369.99, // F#4
+          clickChord: [369.99, 554.37],
+          cueNotes: [185.00, 246.94, 329.63, 493.88],
+          director: 'Hala Abu Frieh',
+          recognition: 'Produced within the Bedouin Women Filmmakers Incubator, Cinema South Fund',
+          note: 'Organic melodic fragments and wind-worn acoustic textures developed in close dialogue with the director.',
+          artType: 'corridor'
+        },
+        {
+          id: '04',
+          title: 'Championship',
+          role: 'Sound Design',
+          year: '2024',
+          format: 'Audio Study + Still',
+          formatKey: 'audio',
+          hoverFreq: 415.30, // G#4 (Lydian #4)
+          clickChord: [415.30, 587.33],
+          cueNotes: [185.00, 293.66, 369.99, 440.00, 554.37],
+          director: 'Shlomy Elkabetz',
+          recognition: 'Documentary',
+          note: 'Sculpted documentary soundscapes and tactile location atmospheres supporting raw, observational storytelling.',
+          artType: 'twoRooms'
+        },
+        {
+          id: '05',
+          title: 'Oxana',
+          role: 'Dialogue Editing & Foley',
+          year: '2024',
+          format: 'Audio Study + Still',
+          formatKey: 'audio',
+          hoverFreq: 440.00, // A4
+          clickChord: [440.00, 659.25],
+          cueNotes: [146.83, 220.00, 277.18, 329.63, 415.30],
+          director: 'Yoav Gutman',
+          recognition: 'Best Short Film, Haifa International Film Festival',
+          note: 'Detailed Foley craft and seamless dialogue continuity grounding the film in an intimate, physical sonic world.',
+          artType: 'saltWave'
+        }
+      ];
+
+      const DIALOGUES = [
+        {
+          id: 'd1',
+          num: '01 / Movement & Video Art',
+          title: 'Movement & Resonance',
+          desc: 'Acoustic sketches composed in dialogue with contemporary dance and video art.',
+          mode: 'cue',
+          freqSet: [293.66, 369.99, 440.00, 554.37],
+          clickFreq: 329.63,
+          artType: 'movement'
+        },
+        {
+          id: 'd2',
+          num: '02 / Field Recording',
+          title: 'Southern Topographies',
+          desc: 'Field recordings, room tones, and seasonal micro-events captured across southern Israel.',
+          mode: 'cue',
+          freqSet: [185.00, 277.18, 369.99, 415.30],
+          clickFreq: 369.99,
+          artType: 'field'
+        },
+        {
+          id: 'd3',
+          num: '03 / Interactive Harmonic Surface',
+          title: 'Living Score Study (D Lydian)',
+          desc: 'Tap to resonate a soft generative overtone chord and send a notation ripple across the page.',
+          mode: 'chord',
+          chordSet: [
+            [293.66, 369.99, 440.00, 554.37],
+            [293.66, 329.63, 415.30, 587.33],
+            [220.00, 329.63, 369.99, 493.88]
+          ],
+          artType: 'tactile'
+        }
+      ];
+
+      const AWARDS = [
+        {
+          year: '2025',
+          title: 'Best Original Music Award — Cinema South Festival (Falling Up)',
+          detail: 'Awarded at the Cinema South International Film Festival for original score & sound design (Dir. Amit Laloush).',
+          freq: 329.63
+        },
+        {
+          year: '2025',
+          title: 'Best Sound Design Award — Cinema South Festival (Fun Day in the Otef)',
+          detail: 'Recognized for layered acoustic realism and spatial sound mix (Dir. Savyon Sasson).',
+          freq: 369.99
+        },
+        {
+          year: '2024',
+          title: 'Best Short Film (Dialogue & Foley) — Haifa International Film Festival (Oxana)',
+          detail: 'Dialogue editing and Foley craft for Yoav Gutman’s award-winning short film.',
+          freq: 415.30
+        },
+        {
+          year: '2025',
+          title: 'Television Broadcast — yes Israeli Cinema',
+          detail: 'Broadcast of Falling Up and Fun Day in the Otef on yes Israeli Cinema.',
+          freq: 440.00
+        }
+      ];
+
+      /* ===================================================================
+         2. SVG ART PLATE GENERATOR
+      =================================================================== */
+      function generateArtSVG(type, aspectClass = 'w-full h-full') {
+        const svgs = {
+          horizon: `<svg viewBox="0 0 300 380" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="380" fill="#EAE6DD"/><line x1="0" y1="210" x2="300" y2="210" stroke="#161616" stroke-opacity="0.24" stroke-width="0.8"/><circle cx="150" cy="210" r="68" fill="#9A4E34" fill-opacity="0.16"/><path d="M24 210 Q150 130 276 210" fill="none" stroke="#161616" stroke-opacity="0.38" stroke-width="0.9"/><circle cx="150" cy="142" r="2.5" fill="#9A4E34"/></svg>`,
+          redCircle: `<svg viewBox="0 0 300 380" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="380" fill="#EFECE4"/><circle cx="150" cy="190" r="80" fill="#9A4E34" fill-opacity="0.8"/><circle cx="150" cy="190" r="106" fill="none" stroke="#161616" stroke-opacity="0.18" stroke-width="0.8"/><line x1="40" y1="190" x2="260" y2="190" stroke="#F7F6F2" stroke-opacity="0.55" stroke-width="0.8"/></svg>`,
+          twoRooms: `<svg viewBox="0 0 300 380" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="380" fill="#E8E4DC"/><rect x="42" y="58" width="96" height="264" fill="none" stroke="#161616" stroke-opacity="0.3" stroke-width="0.9"/><rect x="162" y="58" width="96" height="264" fill="#161616" fill-opacity="0.06" stroke="#161616" stroke-opacity="0.2" stroke-width="0.9"/><line x1="90" y1="190" x2="210" y2="190" stroke="#9A4E34" stroke-width="1"/><circle cx="90" cy="190" r="2.5" fill="#9A4E34"/></svg>`,
+          saltWave: `<svg viewBox="0 0 300 380" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="380" fill="#E9E6DF"/><path d="M0 150 Q75 120 150 150 T300 150" fill="none" stroke="#161616" stroke-opacity="0.25" stroke-width="0.9"/><path d="M0 185 Q75 155 150 185 T300 185" fill="none" stroke="#9A4E34" stroke-opacity="0.65" stroke-width="1"/><path d="M0 220 Q75 190 150 220 T300 220" fill="none" stroke="#161616" stroke-opacity="0.2" stroke-width="0.9"/></svg>`,
+          spatial51: `<svg viewBox="0 0 300 380" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="380" fill="#EFECE4"/><circle cx="150" cy="190" r="92" fill="none" stroke="#161616" stroke-opacity="0.16" stroke-width="0.8" stroke-dasharray="3 3"/><circle cx="150" cy="190" r="46" fill="none" stroke="#9A4E34" stroke-opacity="0.45" stroke-width="0.9"/><circle cx="150" cy="98" r="3" fill="#9A4E34"/><circle cx="70" cy="144" r="2.5" fill="#161616"/><circle cx="230" cy="144" r="2.5" fill="#161616"/><circle cx="84" cy="264" r="2.5" fill="#161616"/><circle cx="216" cy="264" r="2.5" fill="#161616"/><circle cx="150" cy="190" r="2" fill="#161616"/></svg>`,
+          corridor: `<svg viewBox="0 0 300 380" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="380" fill="#EBE7DF"/><rect x="55" y="65" width="190" height="250" fill="none" stroke="#161616" stroke-opacity="0.25" stroke-width="0.8"/><rect x="95" y="110" width="110" height="160" fill="none" stroke="#9A4E34" stroke-opacity="0.45" stroke-width="0.8"/><line x1="55" y1="65" x2="95" y2="110" stroke="#161616" stroke-opacity="0.16" stroke-width="0.7"/><line x1="245" y1="65" x2="205" y2="110" stroke="#161616" stroke-opacity="0.16" stroke-width="0.7"/></svg>`,
+          movement: `<svg viewBox="0 0 320 220" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="220" fill="#EFECE4"/><path d="M40 175 C 95 40, 185 40, 275 165" fill="none" stroke="#161616" stroke-opacity="0.35" stroke-width="1"/><path d="M60 185 C 120 75, 200 75, 260 155" fill="none" stroke="#9A4E34" stroke-opacity="0.6" stroke-width="0.9"/><circle cx="158" cy="78" r="3" fill="#9A4E34"/></svg>`,
+          field: `<svg viewBox="0 0 320 220" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="220" fill="#EAE6DD"/><rect x="65" y="45" width="190" height="130" fill="none" stroke="#161616" stroke-opacity="0.28" stroke-width="0.8"/><line x1="65" y1="128" x2="255" y2="128" stroke="#161616" stroke-opacity="0.2" stroke-width="0.8"/><circle cx="212" cy="84" r="14" fill="#9A4E34" fill-opacity="0.28"/></svg>`,
+          tactile: `<svg viewBox="0 0 320 220" class="${aspectClass}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="220" fill="#EFECE4"/><circle cx="160" cy="110" r="24" fill="none" stroke="#9A4E34" stroke-opacity="0.7" stroke-width="0.9"/><circle cx="160" cy="110" r="52" fill="none" stroke="#161616" stroke-opacity="0.22" stroke-width="0.8"/><circle cx="160" cy="110" r="80" fill="none" stroke="#161616" stroke-opacity="0.1" stroke-width="0.8"/><circle cx="160" cy="110" r="2.5" fill="#161616"/></svg>`
+        };
+        return svgs[type] || svgs.horizon;
+      }
+
+      /* ===================================================================
+         3. CANVAS RIPPLE QUEUE (Desktop + iPhone Touch Ripples)
+      =================================================================== */
+      const scoreRipples = [];
+      let lastPointerX = window.innerWidth * 0.5;
+      let lastPointerY = window.innerHeight * 0.4;
+
+      function getEventCoords(e) {
+        if (!e) return { x: lastPointerX, y: lastPointerY };
+        if (e.changedTouches && e.changedTouches[0]) {
+          return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        }
+        if (typeof e.clientX === 'number' && e.clientX > 0) {
+          return { x: e.clientX, y: e.clientY };
+        }
+        return { x: lastPointerX, y: lastPointerY };
+      }
+
+      function emitScoreRipple(e, intensity = 1) {
+        const pt = getEventCoords(e);
+        scoreRipples.push({
+          x: pt.x,
+          y: pt.y,
+          r: 6,
+          maxR: 85 + intensity * 65,
+          alpha: 0.25 * intensity
+        });
+      }
+
+      /* ===================================================================
+         4. iOS-SAFE BRIAN ENO WEB AUDIO ENGINE
+            - Synchronous iOS Safari unlock + 1-sample silent buffer
+            - navigator.audioSession.type = 'playback'
+            - Never passes 0 to exponentialRampToValueAtTime (clamped >= 0.0001)
+            - Ultra-subtle Eno ambient bed (capped ~0.032 at 25% default)
+            - Safe 2.8s convolution reverb with delay fallback
+      =================================================================== */
+      const SoundEngine = {
+        ctx: null,
+        masterGain: null,
+        analyser: null,
+        ambientGain: null,
+        uiDryGain: null,
+        uiWetGain: null,
+        cueGain: null,
+
+        isSoundEnabled: false,
+        isDucked: false,
+        ambientStarted: false,
+        volumePercent: 25, // Default 25% = Brian Eno velvet presence (~0.032)
+        sparseHarmonicTimer: null,
+        activeCueInterval: null,
+        activeCueType: null,
+        activeCueId: null,
+        _onStopCallback: null,
+
+        getAmbientTargetGain() {
+          // 25% slider -> ~0.032 (velvet room presence), 100% -> 0.095 max
+          return Math.max(0.006, (this.volumePercent / 100) * 0.095 + 0.008);
+        },
+
+        // MUST be called synchronously inside a user click/touchend handler for iOS Safari
+        unlockSync() {
+          try {
+            if (navigator.audioSession) {
+              navigator.audioSession.type = 'playback';
+            }
+          } catch (err) {}
+
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            this.ctx = new AudioCtx();
+            this._buildGraph();
+          }
+
+          if (this.ctx.state === 'suspended') {
+            try { this.ctx.resume(); } catch (err) {}
+          }
+
+          // Play 1-sample silent buffer immediately to wake iOS Web Audio
+          try {
+            const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = silentBuf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+          } catch (err) {}
+
+          return true;
+        },
+
+        _buildGraph() {
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 1.0;
+
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 64;
+
+          this.masterGain.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+
+          this.uiDryGain = this.ctx.createGain();
+          this.uiDryGain.gain.value = 0.62;
+          this.uiDryGain.connect(this.masterGain);
+
+          this.uiWetGain = this.ctx.createGain();
+          this.uiWetGain.gain.value = 0.58;
+
+          // Safe lightweight 2.8s Convolution Reverb with clean lowpass-delay fallback
+          try {
+            const convolver = this.ctx.createConvolver();
+            convolver.buffer = this._createWarmImpulseResponse(2.8, 2.7);
+            const warmth = this.ctx.createBiquadFilter();
+            warmth.type = 'lowpass';
+            warmth.frequency.value = 1450;
+            this.uiWetGain.connect(convolver);
+            convolver.connect(warmth);
+            warmth.connect(this.masterGain);
+          } catch (err) {
+            // Fallback gentle stereo delay feedback network for low-memory devices
+            const delay = this.ctx.createDelay(1.0);
+            delay.delayTime.value = 0.28;
+            const fb = this.ctx.createGain();
+            fb.gain.value = 0.38;
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 1100;
+            this.uiWetGain.connect(delay);
+            delay.connect(lp);
+            lp.connect(fb);
+            fb.connect(delay);
+            lp.connect(this.masterGain);
+          }
+
+          // Ambient bed gain (starts silent at 0.0001)
+          this.ambientGain = this.ctx.createGain();
+          this.ambientGain.gain.value = 0.0001;
+          this.ambientGain.connect(this.masterGain);
+
+          // Demo cue bus
+          this.cueGain = this.ctx.createGain();
+          this.cueGain.gain.value = 1.0;
+          this.cueGain.connect(this.uiDryGain);
+          this.cueGain.connect(this.uiWetGain);
+        },
+
+        _createWarmImpulseResponse(durationSec, decayFactor) {
+          const sr = this.ctx.sampleRate;
+          const length = Math.floor(sr * durationSec);
+          const impulse = this.ctx.createBuffer(2, length, sr);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            let lastOut = 0;
+            for (let i = 0; i < length; i++) {
+              const t = i / length;
+              const env = Math.min(1, i / (sr * 0.025)) * Math.pow(1 - t, decayFactor);
+              const white = Math.random() * 2 - 1;
+              lastOut = (lastOut + 0.14 * white) / 1.14;
+              data[i] = lastOut * env * 1.45;
+            }
+          }
+          return impulse;
+        },
+
+        startAmbientPad() {
+          if (this.ambientStarted || !this.ctx) return;
+          this.ambientStarted = true;
+
+          // Soft low-pass filter (~680 Hz max) — zero harsh highs
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 520;
+          filter.Q.value = 0.5;
+
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          lfo.type = 'sine';
+          lfo.frequency.value = 0.055; // Very slow ~18s breathing cycle
+          lfoGain.gain.value = 140;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+          lfo.start();
+
+          filter.connect(this.ambientGain);
+
+          // Warm D Lydian harmonic bed
+          const voices = [
+            { freq: 146.83, type: 'sine', gain: 0.36, detune: -2.5 },
+            { freq: 220.00, type: 'triangle', gain: 0.14, detune: 2.0 },
+            { freq: 329.63, type: 'sine', gain: 0.12, detune: -3.5 },
+            { freq: 369.99, type: 'sine', gain: 0.10, detune: 3.0 },
+            { freq: 415.30, type: 'sine', gain: 0.035, detune: -1.5 }
+          ];
+
+          voices.forEach((v) => {
+            const osc = this.ctx.createOscillator();
+            const vGain = this.ctx.createGain();
+            osc.type = v.type;
+            osc.frequency.value = v.freq;
+            osc.detune.value = v.detune;
+            vGain.gain.value = v.gain;
+            osc.connect(vGain);
+            vGain.connect(filter);
+            osc.start();
+          });
+
+          // Sparse, distant muted felt-tone harmonics appearing every 6–12 seconds (Brian Eno generative touch)
+          const enoScale = [293.66, 329.63, 369.99, 415.30, 440.00, 493.88, 554.37];
+          const scheduleSparseNote = () => {
+            const delayMs = 6000 + Math.random() * 6000;
+            this.sparseHarmonicTimer = setTimeout(() => {
+              if (this.isSoundEnabled && !this.isDucked && this.ctx && this.ctx.state === 'running') {
+                const f = enoScale[Math.floor(Math.random() * enoScale.length)];
+                const vol = Math.max(0.004, this.getAmbientTargetGain() * 0.42);
+                this._playNote(f, { volume: vol, attack: 0.65, decay: 4.5, type: 'sine', overtone: 0.06, filterStart: 640 });
+              }
+              scheduleSparseNote();
+            }, delayMs);
+          };
+          scheduleSparseNote();
+        },
+
+        setVolumePercent(pct) {
+          this.volumePercent = Math.max(5, Math.min(100, pct));
+          if (this.ctx && this.ambientGain && this.isSoundEnabled && !this.isDucked) {
+            const now = this.ctx.currentTime;
+            const cur = Math.max(0.0001, this.ambientGain.gain.value);
+            this.ambientGain.gain.cancelScheduledValues(now);
+            this.ambientGain.gain.setValueAtTime(cur, now);
+            this.ambientGain.gain.setTargetAtTime(this.getAmbientTargetGain(), now, 0.25);
+          }
+        },
+
+        setSoundEnabled(enabled) {
+          if (!this.unlockSync()) return;
+          this.isSoundEnabled = enabled;
+          if (enabled && !this.ambientStarted) this.startAmbientPad();
+
+          const now = this.ctx.currentTime;
+          const cur = Math.max(0.0001, this.ambientGain.gain.value);
+          this.ambientGain.gain.cancelScheduledValues(now);
+          this.ambientGain.gain.setValueAtTime(cur, now);
+
+          if (enabled && !this.isDucked) {
+            this.ambientGain.gain.setTargetAtTime(this.getAmbientTargetGain(), now, 0.75);
+          } else {
+            // Smooth ~2.0s fade-out when toggled off
+            this.ambientGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+          }
+          updateSoundToggleUI();
+        },
+
+        // Smooth 2.2s Auto-Ducking
+        duckAmbient(shouldDuck) {
+          this.isDucked = shouldDuck;
+          const indicator = document.getElementById('ducking-indicator');
+          if (indicator) {
+            indicator.style.opacity = shouldDuck && this.isSoundEnabled ? '1' : '0';
+          }
+          if (!this.ctx || !this.ambientGain) return;
+
+          const now = this.ctx.currentTime;
+          const cur = Math.max(0.0001, this.ambientGain.gain.value);
+          this.ambientGain.gain.cancelScheduledValues(now);
+          this.ambientGain.gain.setValueAtTime(cur, now);
+
+          if (shouldDuck) {
+            this.ambientGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+          } else if (this.isSoundEnabled) {
+            this.ambientGain.gain.exponentialRampToValueAtTime(this.getAmbientTargetGain(), now + 2.4);
+          }
+        },
+
+        // iOS-safe musical voice: clamped >= 0.0001, silky 2.8s–4.5s exponential decay
+        _playNote(freq, { volume = 0.042, attack = 0.025, decay = 3.2, type = 'sine', overtone = 0.14, filterStart = 1100, delay = 0 } = {}) {
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') {
+            try { this.ctx.resume(); } catch (err) {}
+          }
+
+          const start = this.ctx.currentTime + delay;
+          const safeVol = Math.max(0.0002, volume);
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const env = this.ctx.createGain();
+          const overtoneGain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.value = freq;
+          osc2.type = 'triangle';
+          osc2.frequency.value = freq * 2;
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.max(200, filterStart), start);
+          filter.frequency.exponentialRampToValueAtTime(240, start + decay * 0.85);
+
+          env.gain.setValueAtTime(0.0001, start);
+          env.gain.linearRampToValueAtTime(safeVol, start + attack);
+          env.gain.exponentialRampToValueAtTime(0.0001, start + decay);
+
+          overtoneGain.gain.value = overtone;
+
+          osc.connect(filter);
+          osc2.connect(overtoneGain);
+          overtoneGain.connect(filter);
+          filter.connect(env);
+          env.connect(this.uiDryGain);
+          env.connect(this.uiWetGain);
+
+          osc.start(start);
+          osc2.start(start);
+          osc.stop(start + decay + 0.15);
+          osc2.stop(start + decay + 0.15);
+        },
+
+        playHoverTone(freq) {
+          if (!this.isSoundEnabled || this.isDucked) return;
+          this._playNote(freq, { volume: 0.028, attack: 0.035, decay: 2.8, type: 'sine', overtone: 0.1, filterStart: 880 });
+          emitScoreRipple(null, 0.5);
+        },
+
+        playFeltBell(freq, e) {
+          if (!this.isSoundEnabled) return;
+          this.unlockSync();
+          this._playNote(freq, { volume: 0.045, attack: 0.02, decay: 3.1, type: 'sine', overtone: 0.15, filterStart: 1150 });
+          emitScoreRipple(e, 0.85);
+        },
+
+        playDyad(freq1, freq2, e) {
+          if (!this.isSoundEnabled) return;
+          this.unlockSync();
+          this._playNote(freq1, { volume: 0.04, attack: 0.022, decay: 2.9, type: 'triangle', overtone: 0.09, filterStart: 860 });
+          this._playNote(freq2, { volume: 0.032, attack: 0.03, decay: 3.2, type: 'sine', overtone: 0.11, filterStart: 1020, delay: 0.04 });
+          emitScoreRipple(e, 0.9);
+        },
+
+        playChordBloom(freqs, { spread = 0.075, decay = 4.0, volume = 0.04 } = {}, e) {
+          if (!this.isSoundEnabled) return;
+          this.unlockSync();
+          freqs.forEach((f, idx) => {
+            this._playNote(f, {
+              volume: volume * (1 - idx * 0.08),
+              attack: 0.035,
+              decay: decay,
+              type: idx === 0 ? 'triangle' : 'sine',
+              overtone: 0.12,
+              filterStart: 1100,
+              delay: idx * spread
+            });
+          });
+          emitScoreRipple(e, 1.2);
+        },
+
+        playExhaleOff(e) {
+          this.unlockSync();
+          this._playNote(220.00, { volume: 0.032, attack: 0.04, decay: 2.8, type: 'sine', overtone: 0.04, filterStart: 480 });
+          this._playNote(146.83, { volume: 0.036, attack: 0.06, decay: 3.0, type: 'sine', overtone: 0.04, filterStart: 400, delay: 0.08 });
+          emitScoreRipple(e, 0.7);
+        },
+
+        playFeltTap(freq = 293.66, e) {
+          if (!this.isSoundEnabled) return;
+          this.unlockSync();
+          this._playNote(freq, { volume: 0.042, attack: 0.015, decay: 2.8, type: 'triangle', overtone: 0.07, filterStart: 750 });
+          emitScoreRipple(e, 0.8);
+        },
+
+        startDemoCue(notes, type, id, onStopCallback) {
+          this.stopDemoCue(true);
+          if (!this.unlockSync()) return;
+
+          const now = this.ctx.currentTime;
+          this.cueGain.gain.cancelScheduledValues(now);
+          this.cueGain.gain.setValueAtTime(0.0001, now);
+          this.cueGain.gain.linearRampToValueAtTime(1.0, now + 0.3);
+
+          this.duckAmbient(true);
+          this.activeCueType = type;
+          this.activeCueId = id;
+          this._onStopCallback = onStopCallback || null;
+
+          let step = 0;
+          const playStep = () => {
+            if (!this.ctx) return;
+            const t = this.ctx.currentTime;
+            const freq = notes[step % notes.length];
+
+            const osc = this.ctx.createOscillator();
+            const sub = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const env = this.ctx.createGain();
+            const subGain = this.ctx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            sub.type = 'sine';
+            sub.frequency.value = freq / 2;
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(720, t);
+            filter.frequency.exponentialRampToValueAtTime(240, t + 3.0);
+
+            env.gain.setValueAtTime(0.0001, t);
+            env.gain.linearRampToValueAtTime(0.078, t + 0.4);
+            env.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+
+            subGain.gain.value = 0.42;
+
+            osc.connect(filter);
+            sub.connect(subGain);
+            subGain.connect(filter);
+            filter.connect(env);
+            env.connect(this.cueGain);
+
+            osc.start(t);
+            sub.start(t);
+            osc.stop(t + 3.5);
+            sub.stop(t + 3.5);
+
+            step++;
+          };
+
+          playStep();
+          this.activeCueInterval = setInterval(playStep, 1950);
+        },
+
+        stopDemoCue(immediateSwitch = false) {
+          if (this.activeCueInterval) {
+            clearInterval(this.activeCueInterval);
+            this.activeCueInterval = null;
+          }
+          if (this.ctx && this.cueGain && !immediateSwitch) {
+            const now = this.ctx.currentTime;
+            const cur = Math.max(0.0001, this.cueGain.gain.value);
+            this.cueGain.gain.cancelScheduledValues(now);
+            this.cueGain.gain.setValueAtTime(cur, now);
+            this.cueGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+          }
+          if (this._onStopCallback) {
+            const cb = this._onStopCallback;
+            this._onStopCallback = null;
+            cb();
+          }
+          this.activeCueType = null;
+          this.activeCueId = null;
+          if (!immediateSwitch) {
+            this.duckAmbient(false);
+          }
+        },
+
+        getAmplitude() {
+          if (!this.analyser || (!this.isSoundEnabled && !this.activeCueInterval)) return 0;
+          const data = new Uint8Array(this.analyser.frequencyBinCount);
+          this.analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            sum += v * v;
+          }
+          return Math.min(1, Math.sqrt(sum / data.length) * 5.2);
+        }
+      };
+
+      /* ===================================================================
+         5. THRESHOLD SCREEN, HEADER & VOLUME POPOVER
+      =================================================================== */
+      const thresholdEl = document.getElementById('threshold-screen');
+      const soundToggleBtn = document.getElementById('sound-toggle');
+      const soundStatusLabel = document.getElementById('sound-status-label');
+      const soundWaveIcon = document.getElementById('sound-wave-icon');
+      const volPopoverBtn = document.getElementById('vol-popover-btn');
+      const volPopover = document.getElementById('vol-popover');
+      const ambientVolSlider = document.getElementById('ambient-vol-slider');
+      const volPercentLabel = document.getElementById('vol-percent-label');
+
+      function updateSoundToggleUI() {
+        if (SoundEngine.isSoundEnabled) {
+          soundStatusLabel.textContent = 'Sound: On';
+          soundWaveIcon.classList.add('sound-active');
+        } else {
+          soundStatusLabel.textContent = 'Sound: Off';
+          soundWaveIcon.classList.remove('sound-active');
+        }
+      }
+
+      function dismissThreshold(withSound, e) {
+        if (withSound) {
+          SoundEngine.setSoundEnabled(true);
+          SoundEngine.playChordBloom([293.66, 369.99, 440.00, 554.37], { spread: 0.09, decay: 4.2, volume: 0.04 }, e);
+        } else {
+          SoundEngine.isSoundEnabled = false;
+          updateSoundToggleUI();
+        }
+        thresholdEl.style.opacity = '0';
+        thresholdEl.style.pointerEvents = 'none';
+        setTimeout(() => { thresholdEl.style.display = 'none'; }, 600);
+      }
+
+      document.getElementById('enter-with-sound').addEventListener('click', (e) => dismissThreshold(true, e));
+      document.getElementById('enter-silently').addEventListener('click', (e) => dismissThreshold(false, e));
+
+      soundToggleBtn.addEventListener('click', (e) => {
+        const next = !SoundEngine.isSoundEnabled;
+        if (next) {
+          SoundEngine.setSoundEnabled(true);
+          SoundEngine.playDyad(293.66, 440.00, e);
+        } else {
+          SoundEngine.playExhaleOff(e);
+          SoundEngine.setSoundEnabled(false);
+        }
+      });
+
+      // Volume popover toggle
+      volPopoverBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        SoundEngine.playFeltTap(329.63, e);
+        volPopover.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!volPopover.classList.contains('hidden') && !volPopover.contains(e.target) && e.target !== volPopoverBtn) {
+          volPopover.classList.add('hidden');
+        }
+      });
+      ambientVolSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        volPercentLabel.textContent = val <= 30 ? `${val}% · Eno` : `${val}%`;
+        SoundEngine.setVolumePercent(val);
+      });
+
+      // Nav links & mobile menu
+      const NAV_PITCHES = [293.66, 329.63, 369.99, 415.30, 440.00];
+      document.getElementById('header-logo').addEventListener('click', (e) => SoundEngine.playFeltBell(293.66, e));
+      document.querySelectorAll('.header-nav-link, .mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const idx = parseInt(link.dataset.navIndex || '0', 10);
+          SoundEngine.playFeltBell(NAV_PITCHES[idx % NAV_PITCHES.length], e);
+        });
+      });
+
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      mobileMenuBtn.addEventListener('click', (e) => {
+        SoundEngine.playFeltTap(329.63, e);
+        mobileMenu.classList.toggle('hidden');
+      });
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+      });
+
+      /* ===================================================================
+         6. LIVING GRAPHIC SCORE BACKGROUND CANVAS
+      =================================================================== */
+      const scoreCanvas = document.getElementById('living-score-canvas');
+      const scoreCtx = scoreCanvas.getContext('2d');
+      let mouseX = 0.5, mouseY = 0.5;
+      let scoreTime = 0;
+
+      function resizeScoreCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        scoreCanvas.width = window.innerWidth * dpr;
+        scoreCanvas.height = window.innerHeight * dpr;
+        scoreCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        mouseX = e.clientX / window.innerWidth;
+        mouseY = e.clientY / window.innerHeight;
+      }, { passive: true });
+
+      window.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) {
+          lastPointerX = e.touches[0].clientX;
+          lastPointerY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      function drawLivingScore() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        scoreCtx.clearRect(0, 0, w, h);
+
+        const amp = SoundEngine.getAmplitude();
+        scoreTime += 0.0032 + amp * 0.006;
+
+        const staffTop = h * 0.22;
+        const staffGap = 16;
+        scoreCtx.strokeStyle = 'rgba(22, 22, 22, 0.05)';
+        scoreCtx.lineWidth = 0.75;
+        for (let i = 0; i < 5; i++) {
+          const y = staffTop + i * staffGap + Math.sin(scoreTime + i * 0.45) * (1.6 + amp * 5);
+          scoreCtx.beginPath();
+          scoreCtx.moveTo(0, y);
+          scoreCtx.lineTo(w, y);
+          scoreCtx.stroke();
+        }
+
+        scoreCtx.strokeStyle = 'rgba(154, 78, 52, 0.13)';
+        scoreCtx.lineWidth = 0.9;
+        scoreCtx.beginPath();
+        for (let x = 0; x <= w; x += 16) {
+          const y = staffTop + staffGap * 2 + Math.sin(x * 0.004 + scoreTime * 1.35) * (12 + amp * 24);
+          if (x === 0) scoreCtx.moveTo(x, y);
+          else scoreCtx.lineTo(x, y);
+        }
+        scoreCtx.stroke();
+
+        const cx = w * (0.8 + (mouseX - 0.5) * 0.04);
+        const cy = h * (0.32 + (mouseY - 0.5) * 0.04);
+        const baseR = Math.min(w, h) * 0.14;
+
+        scoreCtx.strokeStyle = 'rgba(22, 22, 22, 0.07)';
+        scoreCtx.beginPath();
+        scoreCtx.arc(cx, cy, baseR + amp * 15, 0.2, Math.PI * 1.45);
+        scoreCtx.stroke();
+
+        scoreCtx.fillStyle = 'rgba(154, 78, 52, 0.38)';
+        scoreCtx.beginPath();
+        scoreCtx.arc(cx + Math.cos(scoreTime) * baseR, cy + Math.sin(scoreTime) * baseR, 2.2, 0, Math.PI * 2);
+        scoreCtx.fill();
+
+        for (let i = scoreRipples.length - 1; i >= 0; i--) {
+          const rp = scoreRipples[i];
+          rp.r += 1.4;
+          rp.alpha *= 0.97;
+          if (rp.alpha < 0.006 || rp.r > rp.maxR) {
+            scoreRipples.splice(i, 1);
+            continue;
+          }
+          scoreCtx.strokeStyle = `rgba(154, 78, 52, ${rp.alpha.toFixed(3)})`;
+          scoreCtx.lineWidth = 0.85;
+          scoreCtx.beginPath();
+          scoreCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          scoreCtx.stroke();
+        }
+
+        requestAnimationFrame(drawLivingScore);
+      }
+
+      /* ===================================================================
+         7. SHOWREEL STAGE & TABS
+      =================================================================== */
+      const tabMusic = document.getElementById('tab-music-reel');
+      const tabSound = document.getElementById('tab-sound-reel');
+      const panelMusic = document.getElementById('panel-music-reel');
+      const panelSound = document.getElementById('panel-sound-reel');
+
+      tabMusic.addEventListener('click', (e) => {
+        SoundEngine.playDyad(293.66, 369.99, e);
+        tabMusic.classList.add('text-ink', 'border-accent');
+        tabMusic.classList.remove('text-muted', 'border-transparent');
+        tabSound.classList.remove('text-ink', 'border-accent');
+        tabSound.classList.add('text-muted', 'border-transparent');
+        panelMusic.classList.remove('hidden');
+        panelSound.classList.add('hidden');
+      });
+
+      tabSound.addEventListener('click', (e) => {
+        SoundEngine.playDyad(329.63, 440.00, e);
+        if (showreelPlaying) toggleShowreelPlayback(e);
+        tabSound.classList.add('text-ink', 'border-accent');
+        tabSound.classList.remove('text-muted', 'border-transparent');
+        tabMusic.classList.remove('text-ink', 'border-accent');
+        tabMusic.classList.add('text-muted', 'border-transparent');
+        panelSound.classList.remove('hidden');
+        panelMusic.classList.add('hidden');
+      });
+
+      document.getElementById('sd-jump-works').addEventListener('click', (e) => SoundEngine.playFeltBell(329.63, e));
+      document.getElementById('request-sd-preview').addEventListener('click', (e) => {
+        SoundEngine.playChordBloom([293.66, 369.99, 440.00], { spread: 0.06, decay: 3.4 }, e);
+        prefillContact('Sound Design', 'Hello Yair, I would love to request private clips from your upcoming Sound Design Showreel.');
+      });
+
+      // Showreel Canvas & Playback
+      const reelCanvas = document.getElementById('showreel-visual-canvas');
+      const reelCtx = reelCanvas.getContext('2d');
+      const reelPlayIcon = document.getElementById('showreel-play-icon');
+      const reelPauseIcon = document.getElementById('showreel-pause-icon');
+      const reelBarPlay = document.getElementById('showreel-bar-play');
+      const reelScrubber = document.getElementById('showreel-scrubber');
+      const reelTimeEl = document.getElementById('showreel-time');
+
+      let showreelPlaying = false;
+      let showreelProgress = 0;
+      let showreelTimer = null;
+      let reelAnimT = 0;
+
+      function resizeReelCanvas() {
+        const rect = reelCanvas.parentElement.getBoundingClientRect();
+        if (!rect.width) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        reelCanvas.width = rect.width * dpr;
+        reelCanvas.height = rect.height * dpr;
+        reelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawShowreelFrame() {
+        const w = reelCanvas.clientWidth;
+        const h = reelCanvas.clientHeight;
+        if (w && h) {
+          reelCtx.fillStyle = '#181715';
+          reelCtx.fillRect(0, 0, w, h);
+
+          if (showreelPlaying) reelAnimT += 0.015;
+          const amp = showreelPlaying ? SoundEngine.getAmplitude() : 0.02;
+
+          const grad = reelCtx.createRadialGradient(
+            w * (0.5 + Math.sin(reelAnimT * 0.5) * 0.12), h * 0.48, 10,
+            w * 0.5, h * 0.5, w * 0.55
+          );
+          grad.addColorStop(0, `rgba(154, 78, 52, ${0.22 + amp * 0.25})`);
+          grad.addColorStop(1, 'rgba(24, 23, 21, 0)');
+          reelCtx.fillStyle = grad;
+          reelCtx.fillRect(0, 0, w, h);
+
+          reelCtx.strokeStyle = 'rgba(247, 246, 242, 0.24)';
+          reelCtx.lineWidth = 1;
+          reelCtx.beginPath();
+          for (let x = 0; x <= w; x += 8) {
+            const y = h * 0.5 + Math.sin(x * 0.01 + reelAnimT * 2) * (10 + amp * 32);
+            if (x === 0) reelCtx.moveTo(x, y);
+            else reelCtx.lineTo(x, y);
+          }
+          reelCtx.stroke();
+        }
+        requestAnimationFrame(drawShowreelFrame);
+      }
+
+      function updateShowreelUI() {
+        const secs = Math.floor(showreelProgress);
+        reelTimeEl.textContent = `00:${secs < 10 ? '0' + secs : secs} / 00:45`;
+        reelScrubber.value = (showreelProgress / 45) * 100;
+        if (showreelPlaying) {
+          reelPlayIcon.classList.add('hidden');
+          reelPauseIcon.classList.remove('hidden');
+          reelBarPlay.textContent = 'Pause';
+        } else {
+          reelPlayIcon.classList.remove('hidden');
+          reelPauseIcon.classList.add('hidden');
+          reelBarPlay.textContent = 'Play';
+        }
+      }
+
+      function toggleShowreelPlayback(e) {
+        if (showreelPlaying) {
+          SoundEngine.playFeltTap(293.66, e);
+          showreelPlaying = false;
+          clearInterval(showreelTimer);
+          SoundEngine.stopDemoCue();
+          updateShowreelUI();
+        } else {
+          SoundEngine.playFeltTap(369.99, e);
+          showreelPlaying = true;
+          updateShowreelUI();
+          SoundEngine.startDemoCue(
+            [146.83, 220.00, 293.66, 369.99, 440.00, 329.63],
+            'showreel',
+            'main',
+            () => {
+              showreelPlaying = false;
+              clearInterval(showreelTimer);
+              updateShowreelUI();
+            }
+          );
+          showreelTimer = setInterval(() => {
+            showreelProgress += 0.25;
+            if (showreelProgress >= 45) {
+              showreelProgress = 0;
+              toggleShowreelPlayback();
+              return;
+            }
+            updateShowreelUI();
+          }, 250);
+        }
+      }
+
+      document.getElementById('showreel-stage').addEventListener('click', toggleShowreelPlayback);
+      reelBarPlay.addEventListener('click', toggleShowreelPlayback);
+      reelScrubber.addEventListener('change', (e) => SoundEngine.playFeltTap(440.00, e));
+      reelScrubber.addEventListener('input', (e) => {
+        showreelProgress = (parseFloat(e.target.value) / 100) * 45;
+        updateShowreelUI();
+      });
+
+      /* ===================================================================
+         8. SELECTED WORKS (6 REAL PROJECTS) — SINGLE-TAP ON iPHONE
+      =================================================================== */
+      const worksListEl = document.getElementById('works-index-list');
+      const hoverPlate = document.getElementById('hover-plate');
+      const hoverPlateArt = document.getElementById('hover-plate-art');
+      const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      SELECTED_WORKS.forEach((work) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'work-row tap-target w-full text-left py-5 sm:py-6 grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-4 items-baseline group px-2 sm:px-3 -mx-2 sm:-mx-3 rounded-lg quiet-transition focus:outline-none';
+
+        row.innerHTML = `
+          <div class="sm:col-span-1 flex items-center justify-between sm:block">
+            <span class="font-mono text-xs text-muted group-hover:text-accent quiet-transition">${work.id}</span>
+            <span class="sm:hidden font-mono text-xs text-muted/80">${work.year}</span>
+          </div>
+          <div class="sm:col-span-4 font-serif text-2xl sm:text-[26px] font-normal text-ink leading-snug">${work.title}</div>
+          <div class="sm:col-span-3 text-xs sm:text-sm text-muted font-light">${work.role}</div>
+          <div class="sm:col-span-3 mt-1.5 sm:mt-0">
+            <span class="inline-block px-3 py-1 rounded-full border border-hairline font-mono text-[10px] uppercase tracking-[0.12em] text-muted">${work.format}</span>
+          </div>
+          <div class="hidden sm:block sm:col-span-1 text-right font-mono text-xs text-muted/80">${work.year}</div>
+        `;
+
+        // Gate hover preview strictly for desktop fine pointers so iPhone never double-taps
+        if (supportsHover) {
+          row.addEventListener('mouseenter', () => {
+            SoundEngine.playHoverTone(work.hoverFreq);
+            hoverPlateArt.innerHTML = generateArtSVG(work.artType);
+            hoverPlate.style.opacity = '1';
+            hoverPlate.style.transform = 'scale(1)';
+          });
+          row.addEventListener('mousemove', (e) => {
+            const left = Math.min(window.innerWidth - 260, e.clientX + 28);
+            const top = Math.max(80, Math.min(window.innerHeight - 310, e.clientY - 120));
+            hoverPlate.style.left = `${left}px`;
+            hoverPlate.style.top = `${top}px`;
+          });
+          row.addEventListener('mouseleave', () => {
+            hoverPlate.style.opacity = '0';
+            hoverPlate.style.transform = 'scale(0.95)';
+          });
+        }
+
+        row.addEventListener('click', (e) => {
+          SoundEngine.playChordBloom(work.clickChord, { spread: 0.05, decay: 3.4, volume: 0.042 }, e);
+          if (supportsHover) hoverPlate.style.opacity = '0';
+          openProjectModal(work);
+        });
+
+        worksListEl.appendChild(row);
+      });
+
+      /* ===================================================================
+         9. PROJECT MODAL (3 FORMATS + CLEAN iOS BODY SCROLL LOCK)
+      =================================================================== */
+      const modalBackdrop = document.getElementById('project-modal');
+      const modalCard = document.getElementById('project-modal-card');
+      const modalContent = document.getElementById('modal-content');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+
+      function openProjectModal(work) {
+        let mediaBlock = '';
+        if (work.formatKey === 'video') {
+          mediaBlock = `
+            <div class="rounded-xl overflow-hidden border border-hairline bg-[#181715] mb-6">
+              <div class="relative aspect-video flex flex-col items-center justify-center p-6 text-center">
+                <div class="absolute inset-0 opacity-25 pointer-events-none">${generateArtSVG(work.artType)}</div>
+                <button id="modal-play-btn" type="button" class="tap-target relative z-10 w-16 h-16 rounded-full border border-paper/50 bg-paper/10 backdrop-blur-md flex items-center justify-center text-paper hover:scale-105 quiet-transition">
+                  <span id="modal-play-label" class="text-[11px] uppercase tracking-[0.16em]">Play</span>
+                </button>
+                <p class="relative z-10 mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-paper/70">Interactive Audio Preview · [Ready for Video Embed]</p>
+              </div>
+            </div>`;
+        } else if (work.formatKey === 'audio') {
+          mediaBlock = `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center mb-6 p-5 rounded-xl bg-surface/75 border border-hairline">
+              <div class="sm:col-span-4 aspect-[4/3] rounded-lg overflow-hidden border border-hairline">${generateArtSVG(work.artType)}</div>
+              <div class="sm:col-span-8">
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent mb-1.5">Audio Study · Minimalist Player</p>
+                <p class="font-serif text-2xl text-ink mb-3">${work.title}</p>
+                <div class="flex items-center gap-3">
+                  <button id="modal-play-btn" type="button" class="tap-target px-5 py-2 rounded-full bg-ink text-paper hover:bg-accent text-[11px] uppercase tracking-[0.16em] quiet-transition">
+                    <span id="modal-play-label">Listen</span>
+                  </button>
+                  <input id="modal-audio-scrubber" type="range" min="0" max="100" value="0" class="museum-scrubber flex-1" aria-label="Audio excerpt timeline" />
+                  <span class="text-[11px] font-mono text-muted">01:24</span>
+                </div>
+              </div>
+            </div>`;
+        } else {
+          mediaBlock = `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center mb-6 p-5 sm:p-6 rounded-xl bg-surface/75 border border-hairline">
+              <div class="sm:col-span-4 aspect-[4/5] rounded-lg overflow-hidden border border-hairline">${generateArtSVG(work.artType)}</div>
+              <div class="sm:col-span-8">
+                <span class="inline-block px-3 py-1 rounded-full bg-accent/10 text-accent font-mono text-[10px] uppercase tracking-[0.14em] mb-3">Private Screener Available Upon Request</span>
+                <p class="text-sm text-muted font-light leading-relaxed mb-5">
+                  This film is currently in festival circulation. A private Vimeo screener link and full cue sheet are available upon request.
+                </p>
+                <button id="modal-request-screener" type="button" class="tap-target w-full sm:w-auto px-6 py-3 rounded-full bg-ink text-paper hover:bg-accent text-xs uppercase tracking-[0.16em] quiet-transition">
+                  Request Private Screener
+                </button>
+              </div>
+            </div>`;
+        }
+
+        modalContent.innerHTML = `
+          <div class="pr-12 mb-5">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted mb-2">
+              <span>${work.id}</span><span>·</span><span>${work.role}</span><span>·</span><span>${work.year}</span>
+            </div>
+            <h3 class="font-serif text-3xl sm:text-4xl font-light text-ink leading-tight">${work.title}</h3>
+          </div>
+          ${mediaBlock}
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-5 border-t border-hairline">
+            <div class="sm:col-span-7">
+              <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">Artistic Note</p>
+              <p class="text-sm text-ink/85 font-light leading-relaxed">${work.note}</p>
+            </div>
+            <div class="sm:col-span-5 space-y-3 text-xs">
+              <div><p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Director</p><p class="text-ink mt-0.5">${work.director}</p></div>
+              <div><p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Recognition &amp; Context</p><p class="text-ink mt-0.5 leading-relaxed">${work.recognition}</p></div>
+            </div>
+          </div>`;
+
+        const modalPlayBtn = document.getElementById('modal-play-btn');
+        if (modalPlayBtn) {
+          let isPlaying = false;
+          let progressTimer = null;
+          let pct = 0;
+          const labelEl = document.getElementById('modal-play-label');
+          const scrubEl = document.getElementById('modal-audio-scrubber');
+
+          modalPlayBtn.addEventListener('click', (e) => {
+            if (isPlaying) {
+              SoundEngine.playFeltTap(293.66, e);
+              SoundEngine.stopDemoCue();
+              isPlaying = false;
+              clearInterval(progressTimer);
+              labelEl.textContent = work.formatKey === 'video' ? 'Play' : 'Listen';
+            } else {
+              SoundEngine.playFeltTap(369.99, e);
+              isPlaying = true;
+              labelEl.textContent = 'Stop';
+              SoundEngine.startDemoCue(work.cueNotes, 'modal', work.id, () => {
+                isPlaying = false;
+                clearInterval(progressTimer);
+                if (labelEl) labelEl.textContent = work.formatKey === 'video' ? 'Play' : 'Listen';
+              });
+              if (scrubEl) {
+                progressTimer = setInterval(() => {
+                  pct = (pct + 1.5) % 100;
+                  scrubEl.value = pct;
+                }, 400);
+              }
+            }
+          });
+        }
+
+        const reqBtn = document.getElementById('modal-request-screener');
+        if (reqBtn) {
+          reqBtn.addEventListener('click', (e) => {
+            SoundEngine.playChordBloom([293.66, 369.99, 440.00], { spread: 0.06, decay: 3.6 }, e);
+            closeProjectModal(true);
+            prefillContact('Private Screener', `Requesting private screener for ${work.title}.`);
+          });
+        }
+
+        document.body.style.overflow = 'hidden';
+        modalBackdrop.classList.remove('hidden');
+        modalBackdrop.classList.add('flex');
+        requestAnimationFrame(() => {
+          modalBackdrop.style.opacity = '1';
+          modalCard.style.transform = 'translateY(0)';
+        });
+      }
+
+      function closeProjectModal(silentClose = false, e = null) {
+        if (!silentClose) {
+          SoundEngine.playChordBloom([440.00, 329.63], { spread: 0.07, decay: 3.0, volume: 0.036 }, e);
+        }
+        if (SoundEngine.activeCueType === 'modal') SoundEngine.stopDemoCue();
+        document.body.style.overflow = '';
+        modalBackdrop.style.opacity = '0';
+        modalCard.style.transform = 'translateY(16px)';
+        setTimeout(() => {
+          modalBackdrop.classList.add('hidden');
+          modalBackdrop.classList.remove('flex');
+        }, 380);
+      }
+
+      closeModalBtn.addEventListener('click', (e) => closeProjectModal(false, e));
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeProjectModal(false, e);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalBackdrop.classList.contains('hidden')) closeProjectModal(false);
+      });
+
+      /* ===================================================================
+         10. DIALOGUES (INTERDISCIPLINARY ARCHIVE CARDS)
+      =================================================================== */
+      const dialoguesGrid = document.getElementById('dialogues-grid');
+      let chordStep = 0;
+
+      DIALOGUES.forEach((item) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'tap-target text-left flex flex-col justify-between rounded-xl border border-hairline bg-paper/90 overflow-hidden group cursor-pointer hover:border-ink/30 quiet-transition focus:outline-none';
+
+        const actionLabel = item.mode === 'chord' ? 'Resonate Chord' : 'Play Sketch';
+
+        card.innerHTML = `
+          <div class="w-full">
+            <div class="aspect-[16/11] w-full border-b border-hairline overflow-hidden">${generateArtSVG(item.artType)}</div>
+            <div class="p-6">
+              <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-accent mb-1.5">${item.num}</p>
+              <h3 class="font-serif text-2xl font-normal text-ink mb-2">${item.title}</h3>
+              <p class="text-xs text-muted font-light leading-relaxed">${item.desc}</p>
+            </div>
+          </div>
+          <div class="w-full px-6 pb-6 pt-2 flex items-center justify-between">
+            <span class="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.16em] text-ink group-hover:text-accent quiet-transition">
+              <span class="w-7 h-7 rounded-full border border-hairline flex items-center justify-center text-[9px] group-hover:border-accent play-glyph">${item.mode === 'chord' ? '◎' : '▶'}</span>
+              <span class="btn-text">${actionLabel}</span>
+            </span>
+            <div class="flex items-end gap-[2.5px] h-3.5 opacity-30 waveform-bars">
+              <span class="d-bar w-[1.5px] h-full bg-accent rounded-full" style="animation-delay:0s"></span>
+              <span class="d-bar w-[1.5px] h-full bg-ink rounded-full" style="animation-delay:0.2s"></span>
+              <span class="d-bar w-[1.5px] h-full bg-accent rounded-full" style="animation-delay:0.4s"></span>
+              <span class="d-bar w-[1.5px] h-full bg-ink rounded-full" style="animation-delay:0.1s"></span>
+            </div>
+          </div>`;
+
+        const btnText = card.querySelector('.btn-text');
+        const playGlyph = card.querySelector('.play-glyph');
+        const waveBars = card.querySelector('.waveform-bars');
+
+        card.addEventListener('click', (e) => {
+          if (item.mode === 'chord') {
+            if (!SoundEngine.isSoundEnabled) SoundEngine.setSoundEnabled(true);
+            const chord = item.chordSet[chordStep % item.chordSet.length];
+            chordStep++;
+            SoundEngine.playChordBloom(chord, { spread: 0.09, decay: 4.5, volume: 0.045 }, e);
+            emitScoreRipple(e, 1.45);
+            return;
+          }
+
+          if (SoundEngine.activeCueType === 'dialogue' && SoundEngine.activeCueId === item.id) {
+            SoundEngine.playFeltTap(item.clickFreq * 0.75, e);
+            SoundEngine.stopDemoCue();
+            btnText.textContent = 'Play Sketch';
+            playGlyph.textContent = '▶';
+            card.classList.remove('dialogue-playing');
+            waveBars.style.opacity = '0.3';
+          } else {
+            SoundEngine.playFeltBell(item.clickFreq, e);
+            SoundEngine.startDemoCue(item.freqSet, 'dialogue', item.id, () => {
+              btnText.textContent = 'Play Sketch';
+              playGlyph.textContent = '▶';
+              card.classList.remove('dialogue-playing');
+              waveBars.style.opacity = '0.3';
+            });
+            btnText.textContent = 'Stop Sketch';
+            playGlyph.textContent = '■';
+            card.classList.add('dialogue-playing');
+            waveBars.style.opacity = '1';
+          }
+        });
+
+        dialoguesGrid.appendChild(card);
+      });
+
+      /* ===================================================================
+         11. ABOUT & RECOGNITION (INTERACTIVE EXPANDABLE AWARDS)
+      =================================================================== */
+      const awardsListEl = document.getElementById('awards-list');
+      AWARDS.forEach((aw) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tap-target w-full text-left py-4 group focus:outline-none';
+        btn.innerHTML = `
+          <div class="flex justify-between items-baseline gap-4">
+            <span class="text-sm text-ink group-hover:text-accent quiet-transition">${aw.title}</span>
+            <span class="font-mono text-xs text-muted shrink-0">${aw.year}</span>
+          </div>
+          <p class="award-detail hidden mt-2 text-xs text-muted font-light leading-relaxed pr-4">${aw.detail}</p>
+        `;
+        btn.addEventListener('click', (e) => {
+          SoundEngine.playFeltBell(aw.freq, e);
+          btn.querySelector('.award-detail').classList.toggle('hidden');
+        });
+        awardsListEl.appendChild(btn);
+      });
+
+      document.querySelectorAll('.about-link, #contact-imdb-link, #contact-instagram-link').forEach((link, idx) => {
+        link.addEventListener('click', (e) => {
+          if (link.getAttribute('href') === '#') e.preventDefault();
+          SoundEngine.playFeltBell([369.99, 415.30, 440.00, 493.88][idx % 4], e);
+        });
+      });
+
+      /* ===================================================================
+         12. CONTACT: iOS-SAFE COPY EMAIL, CHIPS & SEND INQUIRY
+      =================================================================== */
+      const copyBtn = document.getElementById('copy-email-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', (e) => {
+          SoundEngine.playChordBloom([293.66, 440.00, 587.33], { spread: 0.045, decay: 3.5, volume: 0.04 }, e);
+          const emailEl = document.getElementById('studio-email-text');
+          const email = emailEl ? emailEl.textContent.trim() : 'yair.sitbon@gmail.com';
+
+          const showCopied = () => {
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => { copyBtn.textContent = 'Copy Email'; }, 2400);
+          };
+
+          const ta = document.createElement('textarea');
+          ta.value = email;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          try {
+            document.execCommand('copy');
+          } catch (err) {}
+          document.body.removeChild(ta);
+          showCopied();
+        });
+      }
+
+      const typeChips = document.querySelectorAll('.type-chip');
+      let selectedProjectType = 'Original Score';
+
+      function setActiveProjectType(typeName) {
+        selectedProjectType = typeName;
+        typeChips.forEach((chip) => {
+          const isMatch = chip.dataset.type === typeName;
+          if (isMatch) {
+            chip.classList.add('border-accent', 'bg-accent/10', 'text-accent');
+            chip.classList.remove('border-hairline', 'text-muted', 'hover:text-ink');
+          } else {
+            chip.classList.remove('border-accent', 'bg-accent/10', 'text-accent');
+            chip.classList.add('border-hairline', 'text-muted', 'hover:text-ink');
+          }
+        });
+      }
+
+      typeChips.forEach((chip) => {
+        chip.addEventListener('click', (e) => {
+          const pitch = parseFloat(chip.dataset.pitch || '293.66');
+          SoundEngine.playFeltBell(pitch, e);
+          setActiveProjectType(chip.dataset.type || 'Original Score');
+        });
+      });
+
+      const inquiryForm = document.getElementById('inquiry-form');
+      const inquiryConfirmation = document.getElementById('inquiry-confirmation');
+      const resetInquiryBtn = document.getElementById('reset-inquiry-btn');
+      const inqMessageEl = document.getElementById('inq-message');
+      const inqNameEl = document.getElementById('inq-name');
+
+      function prefillContact(projectType, messageText) {
+        if (projectType) setActiveProjectType(projectType);
+        if (inqMessageEl && messageText) {
+          inqMessageEl.value = messageText;
+        }
+        if (inquiryConfirmation && !inquiryConfirmation.classList.contains('hidden')) {
+          inquiryConfirmation.classList.add('hidden');
+          inquiryForm.classList.remove('hidden');
+        }
+        const contactSection = document.getElementById('contact');
+        if (contactSection) {
+          contactSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        setTimeout(() => {
+          if (inqNameEl) inqNameEl.focus({ preventScroll: true });
+        }, 650);
+      }
+
+      if (inquiryForm) {
+        inquiryForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          SoundEngine.playChordBloom(
+            [293.66, 369.99, 440.00, 554.37, 587.33],
+            { spread: 0.08, decay: 4.4, volume: 0.045 },
+            e
+          );
+          inquiryForm.classList.add('hidden');
+          if (inquiryConfirmation) inquiryConfirmation.classList.remove('hidden');
+        });
+      }
+
+      if (resetInquiryBtn) {
+        resetInquiryBtn.addEventListener('click', (e) => {
+          SoundEngine.playFeltTap(329.63, e);
+          if (inquiryForm) {
+            inquiryForm.reset();
+            setActiveProjectType('Original Score');
+            inquiryForm.classList.remove('hidden');
+          }
+          if (inquiryConfirmation) inquiryConfirmation.classList.add('hidden');
+        });
+      }
+
+      /* ===================================================================
+         13. SCROLL REVEAL OBSERVER & CANVAS INITIALIZATION
+      =================================================================== */
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                revealObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+        );
+        revealEls.forEach((el) => revealObserver.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('visible'));
+      }
+
+      function handleResize() {
+        resizeScoreCanvas();
+        resizeReelCanvas();
+      }
+      window.addEventListener('resize', handleResize, { passive: true });
+
+      function startVisualLoops() {
+        handleResize();
+        drawLivingScore();
+        drawShowreelFrame();
+      }
+
+      if (document.readyState === 'complete') {
+        startVisualLoops();
+      } else {
+        window.addEventListener('load', startVisualLoops);
+      }
+    })();
+  </script>
+</body>
+</html>
