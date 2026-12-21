@@ -152,6 +152,63 @@
       background: #9A4E34;
     }
 
+    /* Inline studio volume fader next to Sound On/Off */
+    input[type="range"].header-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 32px;
+      touch-action: pan-y;
+      --vol-pct: 25%;
+    }
+    input[type="range"].header-fader::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        #9A4E34 0%,
+        #9A4E34 var(--vol-pct),
+        rgba(22, 22, 22, 0.18) var(--vol-pct),
+        rgba(22, 22, 22, 0.18) 100%
+      );
+    }
+    input[type="range"].header-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #161616;
+      border: 1.5px solid #F7F6F2;
+      margin-top: -4.5px;
+      box-shadow: 0 1px 3px rgba(22, 22, 22, 0.25);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    input[type="range"].header-fader:hover::-webkit-slider-thumb,
+    input[type="range"].header-fader:active::-webkit-slider-thumb {
+      background: #9A4E34;
+      transform: scale(1.18);
+    }
+    input[type="range"].header-fader::-moz-range-track {
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(22, 22, 22, 0.18);
+    }
+    input[type="range"].header-fader::-moz-range-progress {
+      height: 2px;
+      border-radius: 999px;
+      background: #9A4E34;
+    }
+    input[type="range"].header-fader::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #161616;
+      border: 1.5px solid #F7F6F2;
+      box-shadow: 0 1px 3px rgba(22, 22, 22, 0.25);
+    }
+
     /* Hover-only floating plate strictly gated for fine pointers (never triggers double-tap on iPhone) */
     #hover-plate {
       display: none;
@@ -233,10 +290,6 @@
           Enter Silently
         </button>
       </div>
-
-      <p class="mt-8 text-[11px] text-muted/75 font-light tracking-wide max-w-sm mx-auto">
-        Quiet ambient presence inspired by Brian Eno — as ignorable as it is interesting. Mute or adjust anytime.
-      </p>
     </div>
   </div>
 
@@ -267,35 +320,22 @@
           <span>Ambient ducked</span>
         </div>
 
-        <!-- Sound Toggle + Subtle Volume Control -->
-        <div class="relative flex items-center gap-1">
-          <button id="sound-toggle" type="button" aria-label="Toggle Sound" class="tap-target flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border border-hairline hover:border-ink/35 bg-paper/80 text-[11px] uppercase tracking-[0.12em] text-ink quiet-transition">
-            <span id="sound-wave-icon" class="flex items-end gap-[2px] h-3 w-3.5">
+        <!-- Sound On/Off Toggle + Inline Ambient Volume Fader -->
+        <div class="flex items-center rounded-full border border-hairline bg-paper/85 hover:border-ink/35 quiet-transition pr-2.5 sm:pr-3.5">
+          <button id="sound-toggle" type="button" aria-label="Toggle Sound" class="tap-target flex items-center gap-2 pl-3 pr-2.5 sm:pl-3.5 sm:pr-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-ink focus:outline-none">
+            <span id="sound-wave-icon" class="flex items-end gap-[2px] h-3 w-3.5 shrink-0">
               <span class="wave-bar wave-bar-1 w-[1.5px] h-full bg-accent rounded-full"></span>
               <span class="wave-bar wave-bar-2 w-[1.5px] h-full bg-ink/70 rounded-full"></span>
               <span class="wave-bar wave-bar-3 w-[1.5px] h-full bg-ink/70 rounded-full"></span>
               <span class="wave-bar wave-bar-4 w-[1.5px] h-full bg-accent rounded-full"></span>
             </span>
-            <span id="sound-status-label" class="whitespace-nowrap">Sound: Off</span>
+            <span id="sound-status-label" class="whitespace-nowrap"><span class="hidden sm:inline">Sound: </span><span id="sound-state-word">Off</span></span>
           </button>
 
-          <!-- Delicate Volume Popover Trigger -->
-          <button id="vol-popover-btn" type="button" aria-label="Adjust ambient volume" title="Ambient level" class="tap-target flex items-center justify-center w-9 h-9 rounded-full border border-hairline hover:border-ink/35 text-muted hover:text-ink quiet-transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-6-6h12" />
-            </svg>
-          </button>
+          <span class="h-4 w-px bg-ink/15 mr-2 sm:mr-2.5 shrink-0" aria-hidden="true"></span>
 
-          <!-- Subtle Ambient Volume Popover -->
-          <div id="vol-popover" class="hidden absolute right-0 top-14 w-56 p-4 rounded-xl bg-paper border border-hairline shadow-[0_14px_40px_rgba(22,22,22,0.09)] z-50">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Ambient Level</span>
-              <span id="vol-percent-label" class="font-mono text-[10px] text-accent">25% · Eno</span>
-            </div>
-            <input id="ambient-vol-slider" type="range" min="5" max="100" value="25" class="museum-scrubber w-full" aria-label="Ambient Volume" />
-            <p class="text-[10px] text-muted/80 font-light leading-snug mt-1">
-              Defaulted to velvet room presence. Auto-ducks when media plays.
-            </p>
+          <div class="flex items-center gap-1.5">
+            <input id="ambient-vol-slider" type="range" min="0" max="100" value="25" class="header-fader w-14 sm:w-20 opacity-45 quiet-transition" aria-label="Ambient background volume" title="Background music volume" />
           </div>
         </div>
 
@@ -854,8 +894,9 @@
         _onStopCallback: null,
 
         getAmbientTargetGain() {
-          // 25% slider -> ~0.032 (velvet room presence), 100% -> 0.095 max
-          return Math.max(0.006, (this.volumePercent / 100) * 0.095 + 0.008);
+          if (this.volumePercent <= 0) return 0.0001;
+          // 25% default -> ~0.030 (subtle room presence), 100% -> ~0.10 max
+          return Math.max(0.004, (this.volumePercent / 100) * 0.095 + 0.006);
         },
 
         // MUST be called synchronously inside a user click/touchend handler for iOS Safari
@@ -1021,13 +1062,13 @@
         },
 
         setVolumePercent(pct) {
-          this.volumePercent = Math.max(5, Math.min(100, pct));
+          this.volumePercent = Math.max(0, Math.min(100, pct));
           if (this.ctx && this.ambientGain && this.isSoundEnabled && !this.isDucked) {
             const now = this.ctx.currentTime;
             const cur = Math.max(0.0001, this.ambientGain.gain.value);
             this.ambientGain.gain.cancelScheduledValues(now);
             this.ambientGain.gain.setValueAtTime(cur, now);
-            this.ambientGain.gain.setTargetAtTime(this.getAmbientTargetGain(), now, 0.25);
+            this.ambientGain.gain.setTargetAtTime(this.getAmbientTargetGain(), now, 0.2);
           }
         },
 
@@ -1263,26 +1304,38 @@
       };
 
       /* ===================================================================
-         5. THRESHOLD SCREEN, HEADER & VOLUME POPOVER
+         5. THRESHOLD SCREEN, HEADER & INLINE VOLUME FADER
       =================================================================== */
       const thresholdEl = document.getElementById('threshold-screen');
       const soundToggleBtn = document.getElementById('sound-toggle');
-      const soundStatusLabel = document.getElementById('sound-status-label');
+      const soundStateWord = document.getElementById('sound-state-word');
       const soundWaveIcon = document.getElementById('sound-wave-icon');
-      const volPopoverBtn = document.getElementById('vol-popover-btn');
-      const volPopover = document.getElementById('vol-popover');
       const ambientVolSlider = document.getElementById('ambient-vol-slider');
-      const volPercentLabel = document.getElementById('vol-percent-label');
+
+      function updateFaderVisual(val) {
+        if (!ambientVolSlider) return;
+        ambientVolSlider.style.setProperty('--vol-pct', `${val}%`);
+      }
 
       function updateSoundToggleUI() {
         if (SoundEngine.isSoundEnabled) {
-          soundStatusLabel.textContent = 'Sound: On';
+          if (soundStateWord) soundStateWord.textContent = 'On';
           soundWaveIcon.classList.add('sound-active');
+          if (ambientVolSlider) {
+            ambientVolSlider.classList.remove('opacity-45');
+            ambientVolSlider.classList.add('opacity-100');
+          }
         } else {
-          soundStatusLabel.textContent = 'Sound: Off';
+          if (soundStateWord) soundStateWord.textContent = 'Off';
           soundWaveIcon.classList.remove('sound-active');
+          if (ambientVolSlider) {
+            ambientVolSlider.classList.add('opacity-45');
+            ambientVolSlider.classList.remove('opacity-100');
+          }
         }
       }
+
+      updateFaderVisual(SoundEngine.volumePercent);
 
       function dismissThreshold(withSound, e) {
         if (withSound) {
@@ -1303,6 +1356,11 @@
       soundToggleBtn.addEventListener('click', (e) => {
         const next = !SoundEngine.isSoundEnabled;
         if (next) {
+          if (SoundEngine.volumePercent === 0) {
+            SoundEngine.volumePercent = 25;
+            if (ambientVolSlider) ambientVolSlider.value = '25';
+            updateFaderVisual(25);
+          }
           SoundEngine.setSoundEnabled(true);
           SoundEngine.playDyad(293.66, 440.00, e);
         } else {
@@ -1311,22 +1369,19 @@
         }
       });
 
-      // Volume popover toggle
-      volPopoverBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        SoundEngine.playFeltTap(329.63, e);
-        volPopover.classList.toggle('hidden');
-      });
-      document.addEventListener('click', (e) => {
-        if (!volPopover.classList.contains('hidden') && !volPopover.contains(e.target) && e.target !== volPopoverBtn) {
-          volPopover.classList.add('hidden');
-        }
-      });
-      ambientVolSlider.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        volPercentLabel.textContent = val <= 30 ? `${val}% · Eno` : `${val}%`;
-        SoundEngine.setVolumePercent(val);
-      });
+      // Inline ambient volume fader (automatically wakes sound if dragged up from Off)
+      if (ambientVolSlider) {
+        ambientVolSlider.addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          updateFaderVisual(val);
+          if (val > 0 && !SoundEngine.isSoundEnabled) {
+            SoundEngine.volumePercent = val;
+            SoundEngine.setSoundEnabled(true);
+          } else {
+            SoundEngine.setVolumePercent(val);
+          }
+        });
+      }
 
       // Nav links & mobile menu
       const NAV_PITCHES = [293.66, 329.63, 369.99, 415.30, 440.00];
