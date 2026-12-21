@@ -12,6 +12,8 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vimeo Player SDK (for smooth ambient auto-ducking) -->
+  <script id="vimeo-player-sdk" src="https://player.vimeo.com/api/player.js" defer></script>
   <script>
     tailwind.config = {
       theme: {
@@ -393,41 +395,24 @@
 
         <!-- Panel 1: Music Showreel Player -->
         <div id="panel-music-reel" class="rounded-xl overflow-hidden border border-hairline bg-surface/80 shadow-[0_14px_45px_rgba(22,22,22,0.04)]">
-          <div class="relative aspect-video w-full bg-[#191816] overflow-hidden group cursor-pointer" id="showreel-stage" role="button" tabindex="0" aria-label="Play or pause Music Showreel">
-            <canvas id="showreel-visual-canvas" class="w-full h-full block pointer-events-none"></canvas>
-
-            <div class="absolute top-3 left-3 sm:top-4 sm:left-4 px-2.5 py-1 rounded-full bg-paper/10 backdrop-blur-sm border border-paper/15 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.12em] text-paper/80 pointer-events-none">
-              [Ready for YouTube / Vimeo Showreel Embed]
-            </div>
-
-            <!-- Center Play Overlay -->
-            <div class="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 quiet-transition pointer-events-none">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-paper/50 bg-paper/10 backdrop-blur-md flex items-center justify-center text-paper group-hover:scale-105 quiet-transition">
-                <svg id="showreel-play-icon" class="w-6 h-6 ml-1" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-                <svg id="showreel-pause-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-                </svg>
-              </div>
-            </div>
-
-            <div class="absolute bottom-3 left-4 right-4 sm:bottom-4 sm:left-5 sm:right-5 flex items-end justify-between pointer-events-none text-paper/85">
-              <div>
-                <p class="font-serif text-xl sm:text-3xl font-light tracking-wide">Original Score Showreel</p>
-                <p class="text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-paper/65">Interactive Acoustic Demo Cue</p>
-              </div>
-              <span id="showreel-time" class="text-[11px] sm:text-xs font-mono text-paper/80">00:00 / 00:45</span>
-            </div>
+          <div class="relative aspect-video w-full bg-[#191816] overflow-hidden" id="showreel-stage">
+            <iframe
+              id="music-showreel-iframe"
+              src="https://player.vimeo.com/video/1257117206?title=0&amp;byline=0&amp;portrait=0&amp;badge=0&amp;autopause=0&amp;color=9A4E34&amp;dnt=1"
+              class="absolute inset-0 w-full h-full border-0"
+              allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media"
+              allowfullscreen
+              title="Yair Sitbon — Original Score Showreel"
+            ></iframe>
           </div>
 
-          <!-- Touch-Friendly Minimalist Scrubber Bar -->
-          <div class="px-4 sm:px-5 py-2.5 bg-paper/95 flex items-center gap-3 sm:gap-4 border-t border-hairline">
-            <button id="showreel-bar-play" type="button" class="tap-target text-xs uppercase tracking-[0.14em] text-ink hover:text-accent quiet-transition w-14 text-left">
-              Play
-            </button>
-            <input id="showreel-scrubber" type="range" min="0" max="100" value="0" class="museum-scrubber flex-1" aria-label="Showreel Timeline" />
-            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted hidden sm:inline">48kHz · Stereo</span>
+          <!-- Editorial Caption Bar -->
+          <div class="px-4 sm:px-5 py-3 bg-paper/95 flex items-center justify-between gap-3 border-t border-hairline">
+            <div class="flex items-baseline gap-2.5 min-w-0">
+              <p class="font-serif text-base sm:text-lg font-normal text-ink truncate">Original Score Showreel</p>
+              <span class="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Selected Film &amp; Visual Works</span>
+            </div>
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted shrink-0">48kHz · Stereo</span>
           </div>
         </div>
 
@@ -1209,6 +1194,7 @@
 
         startDemoCue(notes, type, id, onStopCallback) {
           this.stopDemoCue(true);
+          if (typeof pauseMusicShowreel === 'function') pauseMusicShowreel();
           if (!this.unlockSync()) return;
 
           const now = this.ctx.currentTime;
@@ -1514,7 +1500,7 @@
 
       tabSound.addEventListener('click', (e) => {
         SoundEngine.playDyad(329.63, 440.00, e);
-        if (showreelPlaying) toggleShowreelPlayback(e);
+        pauseMusicShowreel();
         tabSound.classList.add('text-ink', 'border-accent');
         tabSound.classList.remove('text-muted', 'border-transparent');
         tabMusic.classList.remove('text-ink', 'border-accent');
@@ -1529,116 +1515,45 @@
         prefillContact('Sound Design', 'Hello Yair, I would love to request private clips from your upcoming Sound Design Showreel.');
       });
 
-      // Showreel Canvas & Playback
-      const reelCanvas = document.getElementById('showreel-visual-canvas');
-      const reelCtx = reelCanvas.getContext('2d');
-      const reelPlayIcon = document.getElementById('showreel-play-icon');
-      const reelPauseIcon = document.getElementById('showreel-pause-icon');
-      const reelBarPlay = document.getElementById('showreel-bar-play');
-      const reelScrubber = document.getElementById('showreel-scrubber');
-      const reelTimeEl = document.getElementById('showreel-time');
-
+      // Music Showreel Vimeo Player Integration (Auto-Ducking & Tab Sync)
+      let vimeoShowreelPlayer = null;
       let showreelPlaying = false;
-      let showreelProgress = 0;
-      let showreelTimer = null;
-      let reelAnimT = 0;
 
-      function resizeReelCanvas() {
-        const rect = reelCanvas.parentElement.getBoundingClientRect();
-        if (!rect.width) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        reelCanvas.width = rect.width * dpr;
-        reelCanvas.height = rect.height * dpr;
-        reelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      function drawShowreelFrame() {
-        const w = reelCanvas.clientWidth;
-        const h = reelCanvas.clientHeight;
-        if (w && h) {
-          reelCtx.fillStyle = '#181715';
-          reelCtx.fillRect(0, 0, w, h);
-
-          if (showreelPlaying) reelAnimT += 0.015;
-          const amp = showreelPlaying ? SoundEngine.getAmplitude() : 0.02;
-
-          const grad = reelCtx.createRadialGradient(
-            w * (0.5 + Math.sin(reelAnimT * 0.5) * 0.12), h * 0.48, 10,
-            w * 0.5, h * 0.5, w * 0.55
-          );
-          grad.addColorStop(0, `rgba(154, 78, 52, ${0.22 + amp * 0.25})`);
-          grad.addColorStop(1, 'rgba(24, 23, 21, 0)');
-          reelCtx.fillStyle = grad;
-          reelCtx.fillRect(0, 0, w, h);
-
-          reelCtx.strokeStyle = 'rgba(247, 246, 242, 0.24)';
-          reelCtx.lineWidth = 1;
-          reelCtx.beginPath();
-          for (let x = 0; x <= w; x += 8) {
-            const y = h * 0.5 + Math.sin(x * 0.01 + reelAnimT * 2) * (10 + amp * 32);
-            if (x === 0) reelCtx.moveTo(x, y);
-            else reelCtx.lineTo(x, y);
-          }
-          reelCtx.stroke();
-        }
-        requestAnimationFrame(drawShowreelFrame);
-      }
-
-      function updateShowreelUI() {
-        const secs = Math.floor(showreelProgress);
-        reelTimeEl.textContent = `00:${secs < 10 ? '0' + secs : secs} / 00:45`;
-        reelScrubber.value = (showreelProgress / 45) * 100;
-        if (showreelPlaying) {
-          reelPlayIcon.classList.add('hidden');
-          reelPauseIcon.classList.remove('hidden');
-          reelBarPlay.textContent = 'Pause';
-        } else {
-          reelPlayIcon.classList.remove('hidden');
-          reelPauseIcon.classList.add('hidden');
-          reelBarPlay.textContent = 'Play';
-        }
-      }
-
-      function toggleShowreelPlayback(e) {
-        if (showreelPlaying) {
-          SoundEngine.playFeltTap(293.66, e);
-          showreelPlaying = false;
-          clearInterval(showreelTimer);
-          SoundEngine.stopDemoCue();
-          updateShowreelUI();
-        } else {
-          SoundEngine.playFeltTap(369.99, e);
-          showreelPlaying = true;
-          updateShowreelUI();
-          SoundEngine.startDemoCue(
-            [146.83, 220.00, 293.66, 369.99, 440.00, 329.63],
-            'showreel',
-            'main',
-            () => {
-              showreelPlaying = false;
-              clearInterval(showreelTimer);
-              updateShowreelUI();
+      function initVimeoShowreel() {
+        const iframe = document.getElementById('music-showreel-iframe');
+        if (!iframe || vimeoShowreelPlayer || !window.Vimeo || !window.Vimeo.Player) return;
+        try {
+          vimeoShowreelPlayer = new window.Vimeo.Player(iframe);
+          vimeoShowreelPlayer.on('play', () => {
+            showreelPlaying = true;
+            SoundEngine.stopDemoCue(true);
+            SoundEngine.duckAmbient(true);
+          });
+          vimeoShowreelPlayer.on('pause', () => {
+            showreelPlaying = false;
+            if (!SoundEngine.activeCueInterval) {
+              SoundEngine.duckAmbient(false);
             }
-          );
-          showreelTimer = setInterval(() => {
-            showreelProgress += 0.25;
-            if (showreelProgress >= 45) {
-              showreelProgress = 0;
-              toggleShowreelPlayback();
-              return;
+          });
+          vimeoShowreelPlayer.on('ended', () => {
+            showreelPlaying = false;
+            if (!SoundEngine.activeCueInterval) {
+              SoundEngine.duckAmbient(false);
             }
-            updateShowreelUI();
-          }, 250);
+          });
+        } catch (err) {}
+      }
+
+      function pauseMusicShowreel() {
+        if (vimeoShowreelPlayer && showreelPlaying) {
+          vimeoShowreelPlayer.pause().catch(() => {});
         }
       }
 
-      document.getElementById('showreel-stage').addEventListener('click', toggleShowreelPlayback);
-      reelBarPlay.addEventListener('click', toggleShowreelPlayback);
-      reelScrubber.addEventListener('change', (e) => SoundEngine.playFeltTap(440.00, e));
-      reelScrubber.addEventListener('input', (e) => {
-        showreelProgress = (parseFloat(e.target.value) / 100) * 45;
-        updateShowreelUI();
-      });
+      const vimeoSdkScript = document.getElementById('vimeo-player-sdk');
+      if (vimeoSdkScript) {
+        vimeoSdkScript.addEventListener('load', initVimeoShowreel);
+      }
 
       /* ===================================================================
          8. SELECTED WORKS (6 REAL PROJECTS) — SINGLE-TAP ON iPHONE
@@ -1704,6 +1619,7 @@
       const closeModalBtn = document.getElementById('close-modal-btn');
 
       function openProjectModal(work) {
+        pauseMusicShowreel();
         let mediaBlock = '';
         if (work.formatKey === 'video') {
           mediaBlock = `
@@ -2072,14 +1988,13 @@
 
       function handleResize() {
         resizeScoreCanvas();
-        resizeReelCanvas();
       }
       window.addEventListener('resize', handleResize, { passive: true });
 
       function startVisualLoops() {
         handleResize();
         drawLivingScore();
-        drawShowreelFrame();
+        initVimeoShowreel();
       }
 
       if (document.readyState === 'complete') {
